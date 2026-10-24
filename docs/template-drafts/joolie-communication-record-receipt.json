@@ -1,0 +1,37 @@
+{
+  "companyId": "cmu4j4zvg22kqo00kweyzqizk",
+  "draft": "docs/template-drafts/joolie-communication-record.json",
+  "sha256": "5a9fd67684ed79169917d3f35c3b14abd7aa6eebb58ea36b6f9eafcf873dbb87",
+  "sources": [
+    {
+      "file": "docs/template-drafts/communication-record-source/page-1-sections-1-2.png",
+      "sha256": "4d57266ccdc3316d89ef248d4d13e965e57e9d31c18e6ed25fc8e2340cb7cd58"
+    },
+    {
+      "file": "docs/template-drafts/communication-record-source/page-2-sections-3-4.png",
+      "sha256": "c9d11542ad8610b97058f2c0cbe08e3665844f8597c3c6451ec9fc5a7fca8b69"
+    },
+    {
+      "file": "docs/template-drafts/communication-record-source/page-3-sections-5-7.png",
+      "sha256": "a082a6a98c22e9848de469f3a77941f44581a35e38d60223af8015602088e70c"
+    },
+    {
+      "file": "docs/template-drafts/communication-record-source/page-4-section-8.png",
+      "sha256": "887a48678117e5257168d5805af8540de1ff7221437c0f895284926263d987ae"
+    }
+  ],
+  "templates": [
+    {
+      "id": "cmvlrelh00001s6onmrhjknyk",
+      "name": "Communication Record",
+      "type": "VISIT_NOTE",
+      "status": "DRAFT",
+      "isEnabled": false,
+      "sections": 8,
+      "fields": 69
+    }
+  ],
+  "totalFields": 69,
+  "verifiedAt": "2026-10-24T02:10:03.026Z",
+  "verification": "Communication Record metadata, section and field ordering, labels, types, requirements and configs exactly match the approved draft; one matching audit entry, created by the Joolie Health admin; no other template with the same name."
+}

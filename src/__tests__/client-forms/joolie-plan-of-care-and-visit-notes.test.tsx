@@ -23,7 +23,9 @@ interface DraftSection {
 
 const load = (name: string) =>
   JSON.parse(readFileSync(path.join(process.cwd(), "docs/template-drafts", name), "utf8"));
-const visitNotes = load("joolie-visit-notes.json");
+const visitNotes = {
+  templates: [...load("joolie-visit-notes.json").templates, ...load("joolie-communication-record.json").templates],
+};
 const planOfCare = load("joolie-plan-of-care-485.json").templates[0];
 
 const plainText = (htmlContent: string) => {

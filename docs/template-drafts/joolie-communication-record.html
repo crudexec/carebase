@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joolie Health — Communication Record (review draft)</title>
+<style>body{font:16px/1.55 system-ui;color:#172a36;max-width:1280px;margin:40px auto;padding:0 24px}h1{line-height:1.2}h2{margin-top:2.5rem;border-bottom:2px solid #bbcbd2;padding-bottom:8px}h3{margin:1.4rem 0 4px;color:#126682}.tag{font:12px monospace;background:#edf2f4;padding:3px 8px;border-radius:4px;white-space:nowrap}.req{color:#b42318;font-weight:700}.note{background:#fff4d8;padding:16px;border-radius:8px}.ok{background:#e6f4ea;padding:16px;border-radius:8px}.field{padding:8px 0;border-bottom:1px solid #e3e8eb;display:flex;gap:12px;justify-content:space-between;align-items:baseline}.display{margin:10px 0;padding:12px 16px;background:#f6f8f9;border-left:3px solid #cedbe1;border-radius:4px;font-size:15px}.desc,.options{font-size:14px;color:#495f6c}.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}.pages img{width:100%;border:1px solid #cedbe1;border-radius:6px;margin-bottom:16px}.pages{position:sticky;top:16px;max-height:95vh;overflow:auto}td,th{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #ddd;font-size:14px}table{border-collapse:collapse;width:100%}@media(max-width:900px){.cols{grid-template-columns:1fr}.pages{position:static;max-height:none}}@media(max-width:640px){body{margin:20px auto;padding:0 16px}.field{flex-direction:column;gap:2px}}</style>
+<h1>Joolie Health — Communication Record</h1>
+<p class="ok"><strong>Review draft — nothing has been imported.</strong> On approval it is created for Joolie Health as a <strong>Draft, disabled</strong> visit-note template. Draft fingerprint (SHA-256): <span class="tag">5a9fd67684ed79169917d3f35c3b14abd7aa6eebb58ea36b6f9eafcf873dbb87</span></p>
+<h2>Open items</h2><ul><li>Wording was transcribed by hand from the four screenshots (no machine text available); please check it against your copy.</li><li>The screenshots start at “Purpose”; if the form has a title above it, tell us and we will use it as the template name.</li></ul>
+<div class="cols"><div>
+<h2>Communication Record</h2><p class="desc">To coordinate referrals, communicate patient needs, track case status, and document follow-up between the referring source, receiving clinical team, and nursing staff.</p>
+<h3>Section 1 — Case identification</h3>
+<div class="display"><p><strong>Purpose:</strong> To coordinate referrals, communicate patient needs, track case status, and document follow-up between the referring source, receiving clinical team, and nursing staff.</p><p>CONFIDENTIAL — Contains Protected Health Information (PHI)</p></div>
+<div class="field"><div><strong>Case/Referral ID</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Date and time initiated</strong> <span class="req" title="Required">*</span></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Patient ID / MRN</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Primary diagnosis / reason for referral</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Priority</strong> <span class="req" title="Required">*</span><div class="options">Routine · Urgent · Emergency</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Case status</strong> <span class="req" title="Required">*</span><div class="options">New · Pending · Accepted · In progress · Completed · Closed</div></div><span class="tag">Pick one</span></div>
+<h3>Section 2 — Referring source</h3>
+<div class="field"><div><strong>Referring facility / organization</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Referring provider / case manager</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Department</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Telephone</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Secure email / EHR contact</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Date and time of referral</strong> <span class="req" title="Required">*</span></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Reason for referral</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Requested service / specialty</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Clinical information attached</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Medication list attached</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Relevant test results attached</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Referral notes / clinical summary</strong></div><span class="tag">Long text</span></div>
+<h3>Section 3 — Receiving clinical team</h3>
+<div class="field"><div><strong>Receiving facility / department</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Receiving provider</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Assigned case manager</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Date and time referral received</strong></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Referral review outcome</strong><div class="options">Accepted · Pending review · Additional information needed · Declined</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Reason for pending / declined status</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Appointment / service date</strong></div><span class="tag">Date</span></div>
+<div class="field"><div><strong>Planned intervention / next steps</strong></div><span class="tag">Long text</span></div>
+<div class="field"><div><strong>Receiving team comments</strong></div><span class="tag">Long text</span></div>
+<h3>Section 4 — Nursing communication &amp; follow-up</h3>
+<div class="field"><div><strong>Assigned nurse</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Nursing department / unit</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Date and time assigned</strong></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Clinical priority</strong> <span class="req" title="Required">*</span><div class="options">Routine · Urgent · Emergency</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Nursing assessment completed</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Patient contacted</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Patient / caregiver informed</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Medication reconciliation completed</strong><div class="options">Yes · No · N/A</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Follow-up appointment arranged</strong><div class="options">Yes · No · Pending</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Nursing assessment / observations</strong></div><span class="tag">Long text</span></div>
+<div class="field"><div><strong>Nursing actions required</strong></div><span class="tag">Long text</span></div>
+<div class="field"><div><strong>Responsible staff member</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Due date / follow-up date</strong></div><span class="tag">Date</span></div>
+<h3>Section 5 — Three-way communication log</h3>
+<p class="desc">Record each communication between the referring source, receiving clinical team, and nursing staff.</p>
+<div class="field"><div><strong>Communication log</strong> <span class="req" title="Required">*</span><div class="options">Columns: Date / Time · From · To · Communication / Update · Action Required · Owner / Due Date</div></div><span class="tag">Table</span></div>
+<div class="field"><div><strong>Communication method</strong><div class="options">EHR message · Secure phone call · Secure email · Other approved channel</div></div><span class="tag">Pick any</span></div>
+<div class="field"><div><strong>Read / acknowledgment status</strong><div class="options">Sent · Received · Acknowledged · Escalated</div></div><span class="tag">Pick one</span></div>
+<h3>Section 6 — Pending items &amp; escalation</h3>
+<div class="field"><div><strong>Outstanding information</strong></div><span class="tag">Long text</span></div>
+<div class="field"><div><strong>Responsible person / department</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Required completion date</strong></div><span class="tag">Date</span></div>
+<div class="field"><div><strong>Escalation required</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Escalated to</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Date and time escalated</strong></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Resolution / outcome</strong></div><span class="tag">Long text</span></div>
+<div class="field"><div><strong>Escalation notes</strong></div><span class="tag">Long text</span></div>
+<h3>Section 7 — Case resolution &amp; closure</h3>
+<div class="field"><div><strong>Service / referral completed</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Patient outcome / disposition</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Referring source notified</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Receiving provider notified</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Nursing follow-up completed</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Outstanding concerns resolved</strong></div><span class="tag">Yes / No</span></div>
+<div class="field"><div><strong>Closure date</strong></div><span class="tag">Date</span></div>
+<div class="field"><div><strong>Final case status</strong><div class="options">Completed · Closed · Transferred · Remains open</div></div><span class="tag">Pick one</span></div>
+<div class="field"><div><strong>Final summary / recommendations</strong></div><span class="tag">Long text</span></div>
+<h3>Section 8 — Acknowledgment</h3>
+<div class="field"><div><strong>Referring source: name / title</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Referring source: date / time</strong></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Receiving clinical team: name / title</strong></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Receiving clinical team: date / time</strong></div><span class="tag">Date & time</span></div>
+<div class="field"><div><strong>Assigned nurse: name / title</strong> <span class="req" title="Required">*</span></div><span class="tag">Short text</span></div>
+<div class="field"><div><strong>Assigned nurse: signature</strong> <span class="req" title="Required">*</span></div><span class="tag">Signature</span></div>
+<div class="field"><div><strong>Assigned nurse: date / time</strong> <span class="req" title="Required">*</span></div><span class="tag">Date & time</span></div>
+<div class="display"><p><strong>Confidentiality notice:</strong> Use approved, access-controlled EHR messaging and follow organizational policies for patient consent, privacy, documentation, and escalation. This template does not replace emergency procedures or required clinical documentation.</p></div>
+</div><div class="pages"><h2>Client screenshots</h2>
+<img src="communication-record-source/page-1-sections-1-2.png" alt="communication-record-source/page-1-sections-1-2.png">
+<img src="communication-record-source/page-2-sections-3-4.png" alt="communication-record-source/page-2-sections-3-4.png">
+<img src="communication-record-source/page-3-sections-5-7.png" alt="communication-record-source/page-3-sections-5-7.png">
+<img src="communication-record-source/page-4-section-8.png" alt="communication-record-source/page-4-section-8.png">
+</div></div>
+<h2>Changes from the screenshots (6)</h2><p class="note">Everything else follows the screenshots word for word.</p>
+<table><thead><tr><th>Original</th><th>Now</th><th>Why</th></tr></thead><tbody>
+<tr><td>Patient name / Date of birth / Contact information</td><td>(omitted)</td><td>Visit notes are already attached to the client record</td></tr>
+<tr><td>Date and time fields (&quot;Date / time&quot;, &quot;Date and time …&quot;)</td><td>Single date-and-time fields</td><td>Digital date/time picker</td></tr>
+<tr><td>Section 5 log: 4 blank rows</td><td>Table with one row to start; staff can add more</td><td>Digital table</td></tr>
+<tr><td>Communication method checkboxes</td><td>Pick-any list</td><td>More than one channel may be used</td></tr>
+<tr><td>Section 8 Assigned nurse: Name / title, Date / time (no signature line)</td><td>Added a required assigned-nurse signature</td><td>Every visit note is signed by the staff member who completes it</td></tr>
+<tr><td>EHR audit fields: Created by / Last updated by / Last updated date/time / Version</td><td>(omitted)</td><td>CareBase records these automatically on every visit note</td></tr>
+</tbody></table></html>

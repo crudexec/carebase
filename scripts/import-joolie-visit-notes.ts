@@ -2,8 +2,9 @@
  * Default: validate the visit-notes review draft locally; no database connection.
  * After explicit user approval only:
  * DATABASE_URL=... node --import tsx scripts/import-joolie-visit-notes.ts
- *   --apply --company-id=<approved company> --created-by-id=<approved user>
- *   --approved-sha256=<hash of approved draft>
+ *   [--draft=<file in docs/template-drafts>] --apply --company-id=<approved company>
+ *   --created-by-id=<approved user> --approved-sha256=<hash of approved draft>
+ * --draft defaults to joolie-visit-notes.json.
  * Creates each template as a DRAFT, disabled VISIT_NOTE. Never updates an existing
  * template; any name clash aborts the whole import.
  */
@@ -14,12 +15,14 @@ import { z } from "zod";
 import { hasPermission, PERMISSIONS } from "../src/lib/permissions";
 import { validateFieldConfig } from "../src/lib/visit-notes/validation";
 
-const file = new URL("../docs/template-drafts/joolie-visit-notes.json", import.meta.url);
+const draftArg = process.argv.find(a => a.startsWith("--draft="))?.slice("--draft=".length) ?? "joolie-visit-notes.json";
+if (!/^[a-z0-9-]+\.json$/.test(draftArg)) throw Error("--draft must be a file name in docs/template-drafts");
+const file = new URL(`../docs/template-drafts/${draftArg}`, import.meta.url);
 const raw = readFileSync(file, "utf8");
 // Field types the visit-note form renderer can display and validate
 const supported = new Set([
   "TEXT_SHORT", "TEXT_LONG", "TEXT_DISPLAY", "YES_NO", "SINGLE_CHOICE", "MULTIPLE_CHOICE",
-  "DATE", "TIME", "NUMBER", "SIGNATURE", "TABLE", "ICD10_DIAGNOSIS",
+  "DATE", "TIME", "DATETIME", "NUMBER", "SIGNATURE", "TABLE", "ICD10_DIAGNOSIS",
 ]);
 // Mirrors sanitizeTextDisplayHtml in the form renderer
 const allowedTags = new Set(["a", "b", "blockquote", "br", "div", "em", "i", "li", "ol", "p", "strong", "u", "ul"]);
@@ -39,8 +42,10 @@ const templateSchema = z.object({
   version: z.literal(1), settings: z.null(),
   sections: z.array(sectionSchema).min(1),
 }).strict();
+const sourceFileSchema = z.object({ file: z.string(), sha256: z.string().length(64) });
 const draftSchema = z.object({
-  source: z.object({ file: z.string(), sha256: z.string().length(64) }),
+  // One source document, or several (e.g. page screenshots)
+  source: z.union([sourceFileSchema, z.object({ files: z.array(sourceFileSchema).min(1) })]),
   company: z.object({ name: z.literal("Joolie Health"), adminEmail: z.string().email() }),
   openItems: z.array(z.string()),
   textChanges: z.array(z.object({ template: z.string(), from: z.string(), to: z.string(), reason: z.string() }).strict()),
@@ -49,10 +54,13 @@ const draftSchema = z.object({
 
 const draft = draftSchema.parse(JSON.parse(raw));
 const digest = createHash("sha256").update(raw).digest("hex");
-const sourceDigest = createHash("sha256")
-  .update(readFileSync(new URL(`../${draft.source.file}`, import.meta.url)))
-  .digest("hex");
-if (sourceDigest !== draft.source.sha256) throw Error("Source document changed since the draft was built");
+const sources = "files" in draft.source ? draft.source.files : [draft.source];
+for (const source of sources) {
+  const sourceDigest = createHash("sha256")
+    .update(readFileSync(new URL(`../${source.file}`, import.meta.url)))
+    .digest("hex");
+  if (sourceDigest !== source.sha256) throw Error(`Source document changed since the draft was built: ${source.file}`);
+}
 
 const names = draft.templates.map(t => t.name.toLowerCase());
 if (new Set(names).size !== names.length) throw Error("Duplicate template names");
@@ -87,7 +95,7 @@ for (const template of draft.templates) {
 const fieldCount = (t: (typeof draft.templates)[number]) => t.sections.reduce((n, s) => n + s.fields.length, 0);
 const summary = {
   sha256: digest,
-  sourceSha256: draft.source.sha256,
+  sources: sources.map(source => ({ file: source.file, sha256: source.sha256 })),
   templates: draft.templates.map(t => ({ name: t.name, sections: t.sections.length, fields: fieldCount(t) })),
   totalFields: draft.templates.reduce((n, t) => n + fieldCount(t), 0),
   textChanges: draft.textChanges.length,
@@ -97,7 +105,7 @@ const summary = {
 async function main() {
   const args = process.argv.slice(2);
   for (const arg of args) {
-    if (!/^(--apply|--company-id=.+|--created-by-id=.+|--approved-sha256=.+)$/.test(arg)) throw Error(`Unknown argument: ${arg}`);
+    if (!/^(--apply|--draft=.+|--company-id=.+|--created-by-id=.+|--approved-sha256=.+)$/.test(arg)) throw Error(`Unknown argument: ${arg}`);
   }
   if (!args.includes("--apply")) {
     console.log(JSON.stringify({ mode: "LOCAL VALIDATION ONLY — no database connection", ...summary }, null, 2));
@@ -112,7 +120,7 @@ async function main() {
   try {
     const result = await prisma.$transaction(async tx => {
       // Serialize concurrent runs for this company; do not mutate existing templates.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${companyId}), hashtext('joolie-visit-notes'))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${companyId}), hashtext(${draftArg}))`;
       const company = await tx.company.findUnique({ where: { id: companyId }, select: { name: true, isActive: true } });
       if (!company?.isActive || company.name !== draft.company.name) throw Error("Company must be the active Joolie Health tenant");
       const creator = await tx.user.findFirst({ where: { id: createdById, companyId }, select: { id: true, role: true, email: true } });

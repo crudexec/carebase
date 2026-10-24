@@ -1,0 +1,777 @@
+{
+  "source": {
+    "files": [
+      {
+        "file": "docs/template-drafts/communication-record-source/page-1-sections-1-2.png",
+        "sha256": "4d57266ccdc3316d89ef248d4d13e965e57e9d31c18e6ed25fc8e2340cb7cd58"
+      },
+      {
+        "file": "docs/template-drafts/communication-record-source/page-2-sections-3-4.png",
+        "sha256": "c9d11542ad8610b97058f2c0cbe08e3665844f8597c3c6451ec9fc5a7fca8b69"
+      },
+      {
+        "file": "docs/template-drafts/communication-record-source/page-3-sections-5-7.png",
+        "sha256": "a082a6a98c22e9848de469f3a77941f44581a35e38d60223af8015602088e70c"
+      },
+      {
+        "file": "docs/template-drafts/communication-record-source/page-4-section-8.png",
+        "sha256": "887a48678117e5257168d5805af8540de1ff7221437c0f895284926263d987ae"
+      }
+    ]
+  },
+  "company": {
+    "name": "Joolie Health",
+    "adminEmail": "jooliehealthcare@gmail.com"
+  },
+  "openItems": [
+    "Wording was transcribed by hand from the four screenshots (no machine text available); please check it against your copy.",
+    "The screenshots start at “Purpose”; if the form has a title above it, tell us and we will use it as the template name."
+  ],
+  "textChanges": [
+    {
+      "template": "Communication Record",
+      "from": "Patient name / Date of birth / Contact information",
+      "to": "(omitted)",
+      "reason": "Visit notes are already attached to the client record"
+    },
+    {
+      "template": "Communication Record",
+      "from": "Date and time fields (\"Date / time\", \"Date and time …\")",
+      "to": "Single date-and-time fields",
+      "reason": "Digital date/time picker"
+    },
+    {
+      "template": "Communication Record",
+      "from": "Section 5 log: 4 blank rows",
+      "to": "Table with one row to start; staff can add more",
+      "reason": "Digital table"
+    },
+    {
+      "template": "Communication Record",
+      "from": "Communication method checkboxes",
+      "to": "Pick-any list",
+      "reason": "More than one channel may be used"
+    },
+    {
+      "template": "Communication Record",
+      "from": "Section 8 Assigned nurse: Name / title, Date / time (no signature line)",
+      "to": "Added a required assigned-nurse signature",
+      "reason": "Every visit note is signed by the staff member who completes it"
+    },
+    {
+      "template": "Communication Record",
+      "from": "EHR audit fields: Created by / Last updated by / Last updated date/time / Version",
+      "to": "(omitted)",
+      "reason": "CareBase records these automatically on every visit note"
+    }
+  ],
+  "templates": [
+    {
+      "name": "Communication Record",
+      "description": "To coordinate referrals, communicate patient needs, track case status, and document follow-up between the referring source, receiving clinical team, and nursing staff.",
+      "type": "VISIT_NOTE",
+      "status": "DRAFT",
+      "isEnabled": false,
+      "version": 1,
+      "settings": null,
+      "sections": [
+        {
+          "title": "Section 1 — Case identification",
+          "description": null,
+          "order": 0,
+          "fields": [
+            {
+              "label": "Purpose",
+              "type": "TEXT_DISPLAY",
+              "required": false,
+              "config": {
+                "content": "<p><strong>Purpose:</strong> To coordinate referrals, communicate patient needs, track case status, and document follow-up between the referring source, receiving clinical team, and nursing staff.</p><p>CONFIDENTIAL — Contains Protected Health Information (PHI)</p>"
+              },
+              "order": 0
+            },
+            {
+              "label": "Case/Referral ID",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Date and time initiated",
+              "type": "DATETIME",
+              "required": true,
+              "config": {},
+              "order": 2
+            },
+            {
+              "label": "Patient ID / MRN",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 3
+            },
+            {
+              "label": "Primary diagnosis / reason for referral",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 4
+            },
+            {
+              "label": "Priority",
+              "type": "SINGLE_CHOICE",
+              "required": true,
+              "config": {
+                "options": [
+                  "Routine",
+                  "Urgent",
+                  "Emergency"
+                ]
+              },
+              "order": 5
+            },
+            {
+              "label": "Case status",
+              "type": "SINGLE_CHOICE",
+              "required": true,
+              "config": {
+                "options": [
+                  "New",
+                  "Pending",
+                  "Accepted",
+                  "In progress",
+                  "Completed",
+                  "Closed"
+                ]
+              },
+              "order": 6
+            }
+          ]
+        },
+        {
+          "title": "Section 2 — Referring source",
+          "description": null,
+          "order": 1,
+          "fields": [
+            {
+              "label": "Referring facility / organization",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 0
+            },
+            {
+              "label": "Referring provider / case manager",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Department",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 2
+            },
+            {
+              "label": "Telephone",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 3
+            },
+            {
+              "label": "Secure email / EHR contact",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 4
+            },
+            {
+              "label": "Date and time of referral",
+              "type": "DATETIME",
+              "required": true,
+              "config": {},
+              "order": 5
+            },
+            {
+              "label": "Reason for referral",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 6
+            },
+            {
+              "label": "Requested service / specialty",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 7
+            },
+            {
+              "label": "Clinical information attached",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 8
+            },
+            {
+              "label": "Medication list attached",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 9
+            },
+            {
+              "label": "Relevant test results attached",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 10
+            },
+            {
+              "label": "Referral notes / clinical summary",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 11
+            }
+          ]
+        },
+        {
+          "title": "Section 3 — Receiving clinical team",
+          "description": null,
+          "order": 2,
+          "fields": [
+            {
+              "label": "Receiving facility / department",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 0
+            },
+            {
+              "label": "Receiving provider",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Assigned case manager",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 2
+            },
+            {
+              "label": "Date and time referral received",
+              "type": "DATETIME",
+              "required": false,
+              "config": {},
+              "order": 3
+            },
+            {
+              "label": "Referral review outcome",
+              "type": "SINGLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "Accepted",
+                  "Pending review",
+                  "Additional information needed",
+                  "Declined"
+                ]
+              },
+              "order": 4
+            },
+            {
+              "label": "Reason for pending / declined status",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 5
+            },
+            {
+              "label": "Appointment / service date",
+              "type": "DATE",
+              "required": false,
+              "config": {},
+              "order": 6
+            },
+            {
+              "label": "Planned intervention / next steps",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 7
+            },
+            {
+              "label": "Receiving team comments",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 8
+            }
+          ]
+        },
+        {
+          "title": "Section 4 — Nursing communication & follow-up",
+          "description": null,
+          "order": 3,
+          "fields": [
+            {
+              "label": "Assigned nurse",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 0
+            },
+            {
+              "label": "Nursing department / unit",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Date and time assigned",
+              "type": "DATETIME",
+              "required": false,
+              "config": {},
+              "order": 2
+            },
+            {
+              "label": "Clinical priority",
+              "type": "SINGLE_CHOICE",
+              "required": true,
+              "config": {
+                "options": [
+                  "Routine",
+                  "Urgent",
+                  "Emergency"
+                ]
+              },
+              "order": 3
+            },
+            {
+              "label": "Nursing assessment completed",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 4
+            },
+            {
+              "label": "Patient contacted",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 5
+            },
+            {
+              "label": "Patient / caregiver informed",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 6
+            },
+            {
+              "label": "Medication reconciliation completed",
+              "type": "SINGLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "Yes",
+                  "No",
+                  "N/A"
+                ]
+              },
+              "order": 7
+            },
+            {
+              "label": "Follow-up appointment arranged",
+              "type": "SINGLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "Yes",
+                  "No",
+                  "Pending"
+                ]
+              },
+              "order": 8
+            },
+            {
+              "label": "Nursing assessment / observations",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 9
+            },
+            {
+              "label": "Nursing actions required",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 10
+            },
+            {
+              "label": "Responsible staff member",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 11
+            },
+            {
+              "label": "Due date / follow-up date",
+              "type": "DATE",
+              "required": false,
+              "config": {},
+              "order": 12
+            }
+          ]
+        },
+        {
+          "title": "Section 5 — Three-way communication log",
+          "description": "Record each communication between the referring source, receiving clinical team, and nursing staff.",
+          "order": 4,
+          "fields": [
+            {
+              "label": "Communication log",
+              "type": "TABLE",
+              "required": true,
+              "config": {
+                "columns": [
+                  {
+                    "id": "date_time",
+                    "label": "Date / Time"
+                  },
+                  {
+                    "id": "from",
+                    "label": "From"
+                  },
+                  {
+                    "id": "to",
+                    "label": "To"
+                  },
+                  {
+                    "id": "update",
+                    "label": "Communication / Update"
+                  },
+                  {
+                    "id": "action",
+                    "label": "Action Required"
+                  },
+                  {
+                    "id": "owner_due",
+                    "label": "Owner / Due Date"
+                  }
+                ],
+                "minRows": 1
+              },
+              "order": 0
+            },
+            {
+              "label": "Communication method",
+              "type": "MULTIPLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "EHR message",
+                  "Secure phone call",
+                  "Secure email",
+                  "Other approved channel"
+                ]
+              },
+              "order": 1
+            },
+            {
+              "label": "Read / acknowledgment status",
+              "type": "SINGLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "Sent",
+                  "Received",
+                  "Acknowledged",
+                  "Escalated"
+                ]
+              },
+              "order": 2
+            }
+          ]
+        },
+        {
+          "title": "Section 6 — Pending items & escalation",
+          "description": null,
+          "order": 5,
+          "fields": [
+            {
+              "label": "Outstanding information",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 0
+            },
+            {
+              "label": "Responsible person / department",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Required completion date",
+              "type": "DATE",
+              "required": false,
+              "config": {},
+              "order": 2
+            },
+            {
+              "label": "Escalation required",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 3
+            },
+            {
+              "label": "Escalated to",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 4
+            },
+            {
+              "label": "Date and time escalated",
+              "type": "DATETIME",
+              "required": false,
+              "config": {},
+              "order": 5
+            },
+            {
+              "label": "Resolution / outcome",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 6
+            },
+            {
+              "label": "Escalation notes",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 7
+            }
+          ]
+        },
+        {
+          "title": "Section 7 — Case resolution & closure",
+          "description": null,
+          "order": 6,
+          "fields": [
+            {
+              "label": "Service / referral completed",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 0
+            },
+            {
+              "label": "Patient outcome / disposition",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 1
+            },
+            {
+              "label": "Referring source notified",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 2
+            },
+            {
+              "label": "Receiving provider notified",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 3
+            },
+            {
+              "label": "Nursing follow-up completed",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 4
+            },
+            {
+              "label": "Outstanding concerns resolved",
+              "type": "YES_NO",
+              "required": false,
+              "config": {},
+              "order": 5
+            },
+            {
+              "label": "Closure date",
+              "type": "DATE",
+              "required": false,
+              "config": {},
+              "order": 6
+            },
+            {
+              "label": "Final case status",
+              "type": "SINGLE_CHOICE",
+              "required": false,
+              "config": {
+                "options": [
+                  "Completed",
+                  "Closed",
+                  "Transferred",
+                  "Remains open"
+                ]
+              },
+              "order": 7
+            },
+            {
+              "label": "Final summary / recommendations",
+              "type": "TEXT_LONG",
+              "required": false,
+              "config": {
+                "maxLength": 4000
+              },
+              "order": 8
+            }
+          ]
+        },
+        {
+          "title": "Section 8 — Acknowledgment",
+          "description": null,
+          "order": 7,
+          "fields": [
+            {
+              "label": "Referring source: name / title",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 0
+            },
+            {
+              "label": "Referring source: date / time",
+              "type": "DATETIME",
+              "required": false,
+              "config": {},
+              "order": 1
+            },
+            {
+              "label": "Receiving clinical team: name / title",
+              "type": "TEXT_SHORT",
+              "required": false,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 2
+            },
+            {
+              "label": "Receiving clinical team: date / time",
+              "type": "DATETIME",
+              "required": false,
+              "config": {},
+              "order": 3
+            },
+            {
+              "label": "Assigned nurse: name / title",
+              "type": "TEXT_SHORT",
+              "required": true,
+              "config": {
+                "maxLength": 200
+              },
+              "order": 4
+            },
+            {
+              "label": "Assigned nurse: signature",
+              "type": "SIGNATURE",
+              "required": true,
+              "config": {},
+              "order": 5
+            },
+            {
+              "label": "Assigned nurse: date / time",
+              "type": "DATETIME",
+              "required": true,
+              "config": {},
+              "order": 6
+            },
+            {
+              "label": "Confidentiality notice",
+              "type": "TEXT_DISPLAY",
+              "required": false,
+              "config": {
+                "content": "<p><strong>Confidentiality notice:</strong> Use approved, access-controlled EHR messaging and follow organizational policies for patient consent, privacy, documentation, and escalation. This template does not replace emergency procedures or required clinical documentation.</p>"
+              },
+              "order": 7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
