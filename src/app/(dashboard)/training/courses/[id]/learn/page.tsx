@@ -12,7 +12,6 @@ import {
   BookOpen,
   Clock,
   Award,
-  Play,
   FileText,
   AlertCircle,
 } from "lucide-react";
@@ -26,6 +25,7 @@ import {
   Badge,
   Breadcrumb,
 } from "@/components/ui";
+import { VideoPreview } from "@/components/training/course-builder/video-preview";
 import { cn } from "@/lib/utils";
 
 interface Lesson {
@@ -331,29 +331,13 @@ export default function CourseLearnPage() {
               </div>
 
               {/* Video if available */}
-              {currentLesson.videoUrl && (
-                <Card>
-                  <CardContent className="p-0">
-                    <div className="aspect-video bg-black rounded-lg flex items-center justify-center">
-                      <a
-                        href={currentLesson.videoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-white hover:text-primary transition-colors"
-                      >
-                        <Play className="h-12 w-12" />
-                        <span>Watch Video</span>
-                      </a>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+              {currentLesson.videoUrl && <VideoPreview url={currentLesson.videoUrl} />}
 
               {/* Lesson Content */}
               <Card>
                 <CardContent className="py-6">
                   <div
-                    className="prose prose-sm max-w-none"
+                    className="lesson-content"
                     dangerouslySetInnerHTML={{ __html: currentLesson.content }}
                   />
                 </CardContent>
