@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
   RefreshCw,
@@ -48,6 +49,7 @@ interface TemplateSection {
 }
 
 interface FormSchemaSnapshot {
+  sourceAssessment?: { name: string; completedAt: string | null };
   templateId: string;
   templateName: string;
   version: number;
@@ -67,6 +69,7 @@ type FieldValue =
   | null;
 
 interface CarePlanData {
+  assessmentId: string | null;
   id: string;
   status: string;
   effectiveDate: string | null;
@@ -570,6 +573,13 @@ export default function CarePlanDetailPage() {
             <p className="text-foreground-secondary mt-1">
               {clientName} • {template.name} v{template.version}
             </p>
+            {carePlan.assessmentId && carePlan.formSchemaSnapshot.sourceAssessment && (
+              <Link className="text-sm text-primary hover:underline" href={`/assessments/${carePlan.assessmentId}`}>
+                Source assessment · {carePlan.formSchemaSnapshot.sourceAssessment.name}
+                {carePlan.formSchemaSnapshot.sourceAssessment.completedAt &&
+                  ` · ${new Date(carePlan.formSchemaSnapshot.sourceAssessment.completedAt).toLocaleDateString()}`}
+              </Link>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" onClick={() => router.back()}>

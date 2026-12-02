@@ -29,6 +29,7 @@ import {
 interface Assessment {
   id: string;
   status: string;
+  carePlans?: { id: string }[];
   assessmentType: string;
   startedAt: string;
   completedAt: string | null;
@@ -114,6 +115,8 @@ export default function AssessmentDetailPage() {
   const [showFaxModal, setShowFaxModal] = React.useState(false);
   const [faxNumber, setFaxNumber] = React.useState("");
   const [faxRecipientName, setFaxRecipientName] = React.useState("");
+  const [isGenerating, setIsGenerating] = React.useState(false);
+  const [hasEdits, setHasEdits] = React.useState(false);
   const [isExporting, setIsExporting] = React.useState(false);
 
   // Local responses state for optimistic updates
@@ -145,6 +148,7 @@ export default function AssessmentDetailPage() {
   }, [fetchAssessment]);
 
   const handleResponseChange = (itemId: string, value: string | number, notes?: string) => {
+    setHasEdits(true);
     setLocalResponses((prev) => {
       const existing = prev.find((r) => r.itemId === itemId);
       const numericValue = typeof value === "number" ? value : null;
@@ -188,16 +192,19 @@ export default function AssessmentDetailPage() {
         throw new Error(data.error || "Failed to save assessment");
       }
 
-      setAssessment(data.assessment);
+      setAssessment((prev) => ({ ...prev, ...data.assessment }));
+      setHasEdits(false);
       setSuccess("Progress saved successfully");
       toast.success("Progress saved successfully");
 
       // Auto-dismiss success message after 3 seconds
       setTimeout(() => setSuccess(null), 3000);
+      return true;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to save assessment";
       setError(errorMessage);
       toast.error(errorMessage);
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -209,7 +216,7 @@ export default function AssessmentDetailPage() {
 
     try {
       // First save any pending responses
-      await handleSave();
+      if (!(await handleSave())) return;
 
       // Then complete the assessment
       const response = await fetch(`/api/assessments/${assessmentId}/complete`, {
@@ -228,7 +235,7 @@ export default function AssessmentDetailPage() {
       if (assessment?.intake?.id) {
         router.push(`/intake/${assessment.intake.id}`);
       } else {
-        setAssessment(data.assessment);
+        await fetchAssessment();
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to complete assessment";
@@ -236,6 +243,26 @@ export default function AssessmentDetailPage() {
       toast.error(errorMessage);
     } finally {
       setIsCompleting(false);
+    }
+  };
+
+  const openGeneratedPlan = async () => {
+    if (!assessment) return;
+    setIsGenerating(true);
+    try {
+      if (hasEdits && !(await handleSave())) return;
+      const response = await fetch("/api/care-plans/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: assessment.client.id, assessmentId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Failed to generate care plan");
+      router.push(`/clients/${assessment.client.id}/care-plans/${data.carePlan.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to generate care plan");
+    } finally {
+      setIsGenerating(false);
     }
   };
 
@@ -406,6 +433,12 @@ export default function AssessmentDetailPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {isCompleted && session?.user?.role && ["ADMIN", "OPS_MANAGER", "CLINICAL_DIRECTOR", "STAFF"].includes(session.user.role) && (
+            <Button type="button" onClick={openGeneratedPlan} disabled={isGenerating || isSaving}>
+              {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {assessment.carePlans?.length ? "Open care plan" : "Generate care plan"}
+            </Button>
+          )}
           <Button type="button" variant="secondary" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             Print
@@ -644,7 +677,7 @@ export default function AssessmentDetailPage() {
             responses={localResponses}
             isReadOnly={isReadOnly}
             onResponseChange={handleResponseChange}
-            onSave={handleSave}
+            onSave={async () => { await handleSave(); }}
             onComplete={isCompleted ? undefined : handleComplete}
             isSaving={isSaving}
             isCompleting={isCompleting}

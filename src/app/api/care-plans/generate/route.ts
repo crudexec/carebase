@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
+import { generateAssessmentPlan } from "@/lib/care-plans/from-assessment";
 
 const generateSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
   intakeId: z.string().optional(),
+  assessmentId: z.string().min(1).optional(),
 });
 
 interface AssessmentData {
@@ -278,6 +280,13 @@ export async function POST(request: Request) {
 
     if (!client) {
       return NextResponse.json({ error: "Client not found" }, { status: 404 });
+    }
+
+    if (validation.data.assessmentId) {
+      const result = await generateAssessmentPlan(
+        validation.data.assessmentId, clientId, session.user.companyId, session.user.id, intakeId
+      );
+      return NextResponse.json(result.error ? { error: result.error } : { carePlan: result.carePlan }, { status: result.status });
     }
 
     // Get completed assessments for this client/intake

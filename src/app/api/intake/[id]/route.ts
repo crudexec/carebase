@@ -83,6 +83,7 @@ export async function GET(request: Request, { params }: RouteParams) {
           },
         },
         carePlans: {
+          orderBy: { createdAt: "desc" },
           include: {
             taskTemplates: {
               orderBy: { displayOrder: "asc" },

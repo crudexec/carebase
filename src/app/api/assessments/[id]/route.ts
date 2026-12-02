@@ -88,6 +88,7 @@ export async function GET(request: Request, { params }: RouteParams) {
             lastName: true,
           },
         },
+        carePlans: { select: { id: true }, take: 1 },
         intake: {
           select: {
             id: true,

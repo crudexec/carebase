@@ -61,6 +61,7 @@ interface IntakeData {
   } | null;
   assessments: {
     id: string;
+    startedAt: string;
     status: string;
     totalScore: number | null;
     interpretation: string | null;
@@ -84,16 +85,16 @@ interface IntakeData {
       signedAt: string | null;
     }[];
   }[];
-  carePlan: {
+  carePlans: {
     id: string;
     status: string;
-    tasks: {
+    taskTemplates: {
       id: string;
-      taskType: string;
-      description: string;
+      category: string;
+      taskName: string;
       frequency: string;
     }[];
-  } | null;
+  }[];
 }
 
 interface AvailableTemplate {
@@ -151,6 +152,7 @@ export default function IntakeWizardPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [currentStep, setCurrentStep] = React.useState(1);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [sourceId, setSourceId] = React.useState("");
   const [isGeneratingCarePlan, setIsGeneratingCarePlan] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);
@@ -170,6 +172,10 @@ export default function IntakeWizardPage() {
       }
 
       setIntake(data.intake);
+      const standard = (data.intake.assessments as IntakeData["assessments"]).find(
+        a => a.status === "COMPLETED" && a.template.id === "carebase-care-planning-v1"
+      );
+      setSourceId(standard?.id ?? "");
       setAvailableTemplates(data.availableTemplates || []);
       setConsentForms(data.consentForms || []);
       setAvailableConsentForms(data.availableConsentForms || []);
@@ -285,12 +291,17 @@ export default function IntakeWizardPage() {
         body: JSON.stringify({
           clientId: intake.client.id,
           intakeId,
+          assessmentId: sourceId || undefined,
         }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
+        if (sourceId) {
+          router.push(`/clients/${intake.client.id}/care-plans/${data.carePlan.id}`);
+          return;
+        }
         // Refresh intake to get the new care plan
         fetchIntake();
         toast.success("Care plan generated successfully");
@@ -408,7 +419,8 @@ export default function IntakeWizardPage() {
   const completedConsentForms = consentForms.filter((form) => form.submission !== null);
   const isStep3Complete =
     consentForms.length > 0 && completedConsentForms.length === consentForms.length;
-  const isStep4Complete = intake.carePlan !== null;
+  const latestCarePlan = intake.carePlans[0];
+  const isStep4Complete = Boolean(latestCarePlan);
   const canSubmit = isStep1Complete && isStep2Complete && isStep3Complete && isStep4Complete;
 
   const renderStepContent = () => {
@@ -726,35 +738,35 @@ export default function IntakeWizardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {intake.carePlan ? (
+              {latestCarePlan ? (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <Badge
                       className={
-                        intake.carePlan.status === "APPROVED"
+                        latestCarePlan.status === "CLINICAL_APPROVED"
                           ? "bg-success/10 text-success"
                           : "bg-warning/10 text-warning"
                       }
                     >
-                      {intake.carePlan.status}
+                      {latestCarePlan.status}
                     </Badge>
-                    <Link href={`/clients/${intake.client.id}/care-plans/${intake.carePlan.id}`}>
+                    <Link href={`/clients/${intake.client.id}/care-plans/${latestCarePlan.id}`}>
                       <Button variant="secondary" size="sm">
                         Edit Care Plan
                       </Button>
                     </Link>
                   </div>
                   <div className="space-y-2">
-                    {intake.carePlan.tasks.map((task) => (
+                    {latestCarePlan.taskTemplates.map((task) => (
                       <div
                         key={task.id}
                         className="p-3 rounded-lg border flex items-center gap-3"
                       >
                         <Heart className="h-4 w-4 text-primary" />
                         <div>
-                          <p className="font-medium">{task.description}</p>
+                          <p className="font-medium">{task.taskName}</p>
                           <p className="text-sm text-foreground-secondary">
-                            {task.taskType} - {task.frequency}
+                            {task.category} - {task.frequency}
                           </p>
                         </div>
                       </div>
@@ -764,9 +776,14 @@ export default function IntakeWizardPage() {
               ) : (
                 <div className="text-center py-8">
                   <Heart className="mx-auto h-10 w-10 text-foreground-secondary/50 mb-3" />
-                  <p className="text-foreground-secondary">
-                    Care plan will be generated based on completed assessment scores.
-                  </p>
+                  <label className="block text-sm font-medium" htmlFor="plan-source">Care plan source</label>
+                  <select id="plan-source" className="mt-2 rounded-md border p-2" value={sourceId}
+                    onChange={event => setSourceId(event.target.value)}>
+                    <option value="">Combined assessment scores</option>
+                    {completedAssessments.map(a => (
+                      <option key={a.id} value={a.id}>{a.template.name} · {new Date(a.startedAt).toLocaleDateString()}</option>
+                    ))}
+                  </select>
                   <Button
                     className="mt-4"
                     disabled={!isStep2Complete || isGeneratingCarePlan}
