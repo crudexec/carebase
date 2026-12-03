@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 
+import { asRecord, cms485ChartFields, CMS_485_ID, CMS_485_NAME } from "@/lib/care-plans/cms-485";
+import { renderCms485 } from "@/lib/care-plans/cms-485-pdf";
+
 interface RouteParams {
   params: Promise<{ token: string }>;
 }
@@ -100,6 +103,17 @@ export async function GET(request: Request, { params }: RouteParams) {
     // Build response with care plan details (read-only view)
     const carePlan = signatureRequest.carePlan;
 
+    const is485 = asRecord(carePlan.formSchemaSnapshot).templateId === CMS_485_ID;
+    if (is485 && new URL(request.url).searchParams.get("format") === "pdf") {
+      const file = await renderCms485({
+        ...cms485ChartFields(carePlan.client, carePlan.company),
+        ...asRecord(carePlan.formData),
+      }, carePlan.status, carePlan.planNumber);
+      return new NextResponse(new Uint8Array(file), { headers: {
+        "Content-Type": "application/pdf", "Cache-Control": "private, no-store",
+        "Content-Disposition": 'inline; filename="CMS-485.pdf"',
+      } });
+    }
     return NextResponse.json({
       signatureRequest: {
         id: signatureRequest.id,
@@ -113,7 +127,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       carePlan: {
         id: carePlan.id,
         planNumber: carePlan.planNumber,
-        templateName: carePlan.template?.name || "Care Plan",
+        templateName: is485 ? CMS_485_NAME : carePlan.template?.name || "Care Plan",
         templateDescription: carePlan.template?.description,
         effectiveDate: carePlan.effectiveDate,
         endDate: carePlan.endDate,

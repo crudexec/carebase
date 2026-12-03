@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
 
   // Required for containerized deployments (Railway, Docker, etc.)
   output: 'standalone',
+  outputFileTracingIncludes: {
+    '/api/sign/**': ['./public/forms/cms-485.pdf', './public/fonts/manrope-bold.ttf'],
+    '/api/care-plans/**': ['./public/forms/cms-485.pdf', './public/fonts/manrope-bold.ttf'],
+  },
 
   // Image optimization configuration for MinIO
   images: {

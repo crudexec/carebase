@@ -1,6 +1,13 @@
+import type { Prisma } from "@prisma/client";
+import { asRecord, cms485ChartFields, CMS_485_ID, legacy485Snapshot, legacy485Values } from "./cms-485";
+import { renderCms485 } from "./cms-485-pdf";
 import jsPDF from "jspdf";
 
 export async function generateCarePlanPDF(carePlan: {
+  formData?: Prisma.JsonValue;
+  formSchemaSnapshot?: Prisma.JsonValue;
+  assessmentId?: string | null;
+  signatureRequests?: { signatureData: string | null; signedAt: Date | null }[];
   planNumber: string | null;
   status: string;
   effectiveDate: Date | null;
@@ -54,6 +61,16 @@ export async function generateCarePlanPDF(carePlan: {
   recommendedHours: unknown;
   physicianCertStatement: string | null;
 }): Promise<Buffer> {
+  const oldDraft = legacy485Snapshot(carePlan);
+  if (asRecord(carePlan.formSchemaSnapshot).templateId === CMS_485_ID || oldDraft) {
+    const { client, company } = carePlan;
+    const signed = carePlan.signatureRequests?.[0];
+    return renderCms485({
+      ...cms485ChartFields(client, company),
+      ...(oldDraft ? legacy485Values(carePlan.formData) : asRecord(carePlan.formData)),
+      ...(signed?.signatureData ? { physicianSignature: signed.signatureData, physicianSignedDate: signed.signedAt?.toISOString().slice(0, 10) } : {}),
+    }, carePlan.status, carePlan.planNumber);
+  }
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

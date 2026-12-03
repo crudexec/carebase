@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
+import { cms485ChartFields, cms485Snapshot } from "@/lib/care-plans/cms-485";
 import { generateAssessmentPlan } from "@/lib/care-plans/from-assessment";
 
 const generateSchema = z.object({
@@ -358,6 +360,13 @@ export async function POST(request: Request) {
     // Round to nearest 0.5
     weeklyHours = Math.ceil(weeklyHours * 2) / 2;
 
+    const agency = await prisma.company.findUniqueOrThrow({
+      where: { id: session.user.companyId }, select: { name: true, address: true, phone: true },
+    });
+    const summary = `Based on assessment scores, this care plan addresses ${assessments.length} completed assessment(s) and includes ${generatedTasks.length} care task(s).`;
+    const cert485Orders = generatedTasks.map(task =>
+      [task.description, task.frequency, task.duration, task.instructions].filter(Boolean).join(" · ")
+    ).join("\n");
     // Create care plan
     const carePlan = await prisma.carePlan.create({
       data: {
@@ -370,7 +379,9 @@ export async function POST(request: Request) {
         effectiveDate: new Date(),
         endDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days from now
         recommendedHours: weeklyHours,
-        summary: `Based on assessment scores, this care plan addresses ${assessments.length} completed assessment(s) and includes ${generatedTasks.length} care task(s).`,
+        summary, cert485Orders, isCert485: true,
+        formData: { ...cms485ChartFields(client, agency), summary, cert485Orders },
+        formSchemaSnapshot: cms485Snapshot() as unknown as Prisma.InputJsonObject,
         taskTemplates: {
           create: generatedTasks.map((task, index) => ({
             taskName: task.description,

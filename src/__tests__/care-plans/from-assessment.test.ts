@@ -22,6 +22,7 @@ beforeEach(() => {
   (prisma.$transaction as jest.Mock).mockImplementation(work => work(tx));
   tx.assessment.findFirst.mockResolvedValue({
     status: "COMPLETED",
+    client: { firstName: "Pat", lastName: "Example" }, company: { name: "Example Care" },
     templateId: "carebase-care-planning-v1",
     template: { name: "Care planning", version: 1, sections: [{ title: "Care needs", items }] },
     responses: [
@@ -38,8 +39,9 @@ test("copies documented answers into the editor and printable plan, leaving unan
   const data = tx.carePlan.create.mock.calls[0][0].data;
   expect(data).toMatchObject({
     assessmentId: "source", clientId: "client", companyId: "agency", status: "DRAFT",
-    allergies: "Reviewed allergy", summary: "Care needs\nPatient goals: Prepare breakfast",
-    formData: { allergies: "Reviewed allergy", summary: "Care needs\nPatient goals: Prepare breakfast" },
+    allergies: "Reviewed allergy", cert485Goals: "Patient goals: Prepare breakfast",
+    isCert485: true, formSchemaSnapshot: { templateId: "cms-485" },
+    formData: { patient: "Pat Example", allergies: "Reviewed allergy", cert485Goals: "Patient goals: Prepare breakfast" },
   });
   expect(data.formData).not.toHaveProperty("medications");
 });
@@ -59,4 +61,32 @@ test("scopes the selected source to its client, agency and intake before reading
     where: { id: "wrong-source", clientId: "client", companyId: "agency", intakeId: "intake" },
   }));
   expect(tx.carePlan.create).not.toHaveBeenCalled();
+});
+
+test("places each recorded intervention and its visit frequency in box 21", async () => {
+  const assessment = await tx.assessment.findFirst();
+  assessment.template.sections[0].items = [
+    { ...items[0], id: "i", code: "CPA_INTERVENTIONS", question: "Interventions" },
+    { ...items[0], id: "f", code: "CPA_FREQUENCY", question: "Frequency" },
+  ];
+  assessment.responses = [
+    { itemId: "i", valueText: "Review transfer technique", valueNumber: null },
+    { itemId: "f", valueText: "Once weekly", valueNumber: null },
+  ];
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  const { formData, cert485Orders } = tx.carePlan.create.mock.calls[0][0].data;
+  expect(cert485Orders).toEqual("Interventions: Review transfer technique\nFrequency: Once weekly");
+  expect(formData.cert485Orders).toEqual(cert485Orders);
+  expect(formData.physicianSignature).toBeUndefined();
+});
+
+test("upgrades earlier assessment drafts while retaining reviewed answers and finalized forms", async () => {
+  const { legacy485Snapshot, legacy485Values } = await import("@/lib/care-plans/cms-485");
+  const previous = { templateId: "standard-care-plan", sourceAssessment: { name: "Care planning" }, sections: [] };
+  expect(legacy485Snapshot({ assessmentId: "a", status: "DRAFT", formSchemaSnapshot: previous })?.templateId).toBe("cms-485");
+  expect(legacy485Snapshot({ assessmentId: "a", status: "ACTIVE", formSchemaSnapshot: previous })).toBeNull();
+  const summary = "Goals and planned services\nPatient goals and expected outcomes: Independent transfers\nPlanned visit frequency and duration: Weekly";
+  expect(legacy485Values({ summary, cert485Goals: "Reviewed goal" })).toMatchObject({
+    summary, cert485Goals: "Reviewed goal", cert485Orders: "Planned visit frequency and duration: Weekly",
+  });
 });

@@ -48,7 +48,8 @@ export async function GET(
             firstName: true,
             lastName: true,
             dateOfBirth: true,
-            address: true,
+            address: true, city: true, state: true, zipCode: true,
+            physicianAddress: true, primaryDiagnosis: true, diagnosisCodes: true,
             phone: true,
             physicianName: true,
             physicianNpi: true,
@@ -64,6 +65,11 @@ export async function GET(
             phone: true,
             fax: true,
           },
+        },
+        signatureRequests: {
+          where: { signerType: "PHYSICIAN", status: "SIGNED" },
+          orderBy: { signedAt: "desc" }, take: 1,
+          select: { signatureData: true, signedAt: true },
         },
         diagnoses: {
           where: { isActive: true },

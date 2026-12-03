@@ -5,7 +5,7 @@ import {
   snapshotToRenderedTemplate,
 } from "@/lib/assessments/snapshots";
 import { formatAssessmentResponseForPdf } from "@/lib/assessments/pdf-format";
-import { STANDARD_CARE_PLAN_TEMPLATE } from "./standard-template";
+import { cms485ChartFields, cms485Snapshot } from "./cms-485";
 
 const standardFields = {
   CPA_MEDICATIONS: "medications",
@@ -17,7 +17,10 @@ const standardFields = {
   CPA_SAFETY: "safetyMeasures",
   CPA_CAREGIVER: "caregiverNeeds",
   CPA_PREFERENCES: "carePreferences",
-  CPA_DISCHARGE: "dischargePlan",
+  CPA_INTERVENTIONS: "cert485Orders",
+  CPA_FREQUENCY: "cert485Orders",
+  CPA_GOALS: "cert485Goals",
+  CPA_DISCHARGE: "cert485Goals",
 } as const;
 
 type DraftFields = Partial<
@@ -50,6 +53,8 @@ export async function generateAssessmentPlan(
           },
         },
         responses: true,
+        client: { select: { firstName: true, lastName: true, address: true, city: true, state: true, zipCode: true, dateOfBirth: true, physicianName: true, physicianAddress: true, primaryDiagnosis: true, diagnosisCodes: true } },
+        company: { select: { name: true, address: true, phone: true } },
       },
     });
     if (!assessment) return { error: "Assessment not found", status: 404 };
@@ -100,8 +105,9 @@ export async function generateAssessmentPlan(
           assessment.templateId === "carebase-care-planning-v1" &&
           Object.hasOwn(standardFields, item.code)
         ) {
-          fields[standardFields[item.code as keyof typeof standardFields]] =
-            text;
+          const key = standardFields[item.code as keyof typeof standardFields];
+          const entry = key === "cert485Orders" || key === "cert485Goals" ? `${item.question}: ${text}` : text;
+          fields[key] = [fields[key], entry].filter(Boolean).join("\n");
         } else {
           findings.push(`${item.question}: ${text}`);
         }
@@ -117,7 +123,8 @@ export async function generateAssessmentPlan(
         status: 422,
       };
 
-    const standard = STANDARD_CARE_PLAN_TEMPLATE;
+    const { client, company } = assessment;
+    const formData = { ...cms485ChartFields(client, company), ...fields };
     const carePlan = await tx.carePlan.create({
       data: {
         assessmentId,
@@ -128,17 +135,12 @@ export async function generateAssessmentPlan(
         planNumber: `CP-${crypto.randomUUID()}`,
         status: "DRAFT",
         ...fields,
-        formData: fields,
-        formSchemaSnapshot: {
-          templateId: standard.id,
-          templateName: standard.name,
-          version: standard.version,
-          sections: standard.sections,
-          sourceAssessment: {
-            name: template.name,
-            completedAt: assessment.completedAt?.toISOString() ?? null,
-          },
-        } as unknown as Prisma.InputJsonObject,
+        isCert485: true,
+        formData,
+        formSchemaSnapshot: cms485Snapshot({
+          name: template.name,
+          completedAt: assessment.completedAt?.toISOString() ?? null,
+        }) as unknown as Prisma.InputJsonObject,
       },
       select: { id: true },
     });

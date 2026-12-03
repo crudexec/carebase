@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
+import { asRecord, CMS_485_ID } from "@/lib/care-plans/cms-485";
 import SignaturePad from "signature_pad";
 
 interface SignatureRequest {
@@ -379,6 +380,11 @@ export default function SignPage() {
             )}
           </div>
 
+          {asRecord(carePlan.formSchemaSnapshot).templateId === CMS_485_ID && (
+            <a className="inline-block mb-5 text-primary underline" href={`/api/sign/${token}?format=pdf`} target="_blank" rel="noreferrer">
+              Review the full CMS-485 before signing (PDF)
+            </a>
+          )}
           {carePlan.summary && (
             <div className="mb-6">
               <label className="text-sm text-gray-500">Summary</label>

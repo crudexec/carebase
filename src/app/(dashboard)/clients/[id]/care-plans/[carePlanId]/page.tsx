@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { CMS_485_ID } from "@/lib/care-plans/cms-485";
 import { toast } from "sonner";
 import {
   RefreshCw,
@@ -248,7 +249,7 @@ export default function CarePlanDetailPage() {
     try {
       // Check if this is using standard template (no custom template)
       const isStandardTemplate = !carePlan.formSchemaSnapshot ||
-        carePlan.formSchemaSnapshot.templateId === "standard-care-plan";
+        ["standard-care-plan", CMS_485_ID].includes(carePlan.formSchemaSnapshot.templateId);
 
       const payload: Record<string, unknown> = { formData };
 
@@ -389,7 +390,7 @@ export default function CarePlanDetailPage() {
     try {
       // Check if this is using standard template (no custom template)
       const isStandardTemplate = !carePlan.formSchemaSnapshot ||
-        carePlan.formSchemaSnapshot.templateId === "standard-care-plan";
+        ["standard-care-plan", CMS_485_ID].includes(carePlan.formSchemaSnapshot.templateId);
 
       const payload: Record<string, unknown> = {
         formData,
@@ -599,7 +600,7 @@ export default function CarePlanDetailPage() {
               ) : (
                 <>
                   <FileDown className="w-4 h-4 mr-2" />
-                  Export PDF
+                  {template.id === CMS_485_ID ? "Download CMS-485" : "Export PDF"}
                 </>
               )}
             </Button>

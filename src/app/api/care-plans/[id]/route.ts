@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { cms485ChartFields, legacy485Snapshot, legacy485Values } from "@/lib/care-plans/cms-485";
 import { z } from "zod";
 
 interface RouteParams {
@@ -23,6 +24,7 @@ export async function GET(request: Request, { params }: RouteParams) {
         companyId: session.user.companyId,
       },
       include: {
+        company: { select: { name: true, address: true, phone: true } },
         client: {
           select: {
             id: true,
@@ -34,7 +36,7 @@ export async function GET(request: Request, { params }: RouteParams) {
             city: true,
             state: true,
             zipCode: true,
-            physicianName: true,
+            physicianName: true, physicianAddress: true, primaryDiagnosis: true, diagnosisCodes: true,
             physicianFax: true,
           },
         },
@@ -113,7 +115,8 @@ export async function GET(request: Request, { params }: RouteParams) {
       );
     }
 
-    return NextResponse.json({ carePlan });
+    const snapshot = legacy485Snapshot(carePlan);
+    return NextResponse.json({ carePlan: snapshot ? { ...carePlan, formSchemaSnapshot: snapshot, formData: { ...cms485ChartFields(carePlan.client, carePlan.company), ...legacy485Values(carePlan.formData) } } : carePlan });
   } catch (error) {
     console.error("Error fetching care plan:", error);
     return NextResponse.json(
@@ -259,7 +262,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const body = await request.json();
-    console.log("PATCH care plan body:", JSON.stringify(body, null, 2));
+
 
     const validation = updateCarePlanSchema.safeParse(body);
 
@@ -397,6 +400,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     // Template form data
     if (data.formData !== undefined) updateData.formData = data.formData;
+    const upgraded = legacy485Snapshot(carePlan);
+    if (upgraded) {
+      updateData.formSchemaSnapshot = upgraded;
+      updateData.isCert485 = true;
+    }
 
     const updatedCarePlan = await prisma.carePlan.update({
       where: { id },
