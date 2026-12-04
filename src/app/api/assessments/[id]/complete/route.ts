@@ -6,6 +6,7 @@ import {
   parseAssessmentTemplateSnapshot,
   snapshotToTemplateData,
 } from "@/lib/assessments/snapshots";
+import { readDiagnosisSelections } from "@/lib/assessments/icd10";
 import { calculateAssessmentScore } from "@/lib/assessments/validation";
 
 interface RouteParams {
@@ -184,10 +185,23 @@ export async function POST(request: Request, { params }: RouteParams) {
       s.items.filter((i) => i.required)
     );
 
-    const respondedItemIds = new Set(assessment.responses.map((r) => r.itemId));
-    const missingRequired = requiredItems.filter(
-      (item) => !respondedItemIds.has(item.id)
-    );
+    const responsesByItem = new Map(assessment.responses.map(r => [r.itemId, r]));
+    const missingRequired = requiredItems.filter(item => {
+      const response = responsesByItem.get(item.id);
+      if (!response) return true;
+      if (["TEXT", "TEXT_SHORT", "TEXT_LONG"].includes(item.responseType)) {
+        return !response.valueText?.trim();
+      }
+      if (item.responseType === "ICD10_DIAGNOSIS") {
+        return !readDiagnosisSelections(response.valueJson ?? response.valueText).length;
+      }
+      if (item.responseType === "MULTIPLE_CHOICE") {
+        return Array.isArray(response.valueJson)
+          ? response.valueJson.length === 0
+          : !response.valueText?.trim() || response.valueText.trim() === "[]";
+      }
+      return false;
+    });
 
     if (missingRequired.length > 0) {
       return NextResponse.json(

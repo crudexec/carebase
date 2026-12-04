@@ -14,6 +14,7 @@ import {
   Badge,
   Breadcrumb,
 } from "@/components/ui";
+import type { CarePlanSource } from "@/lib/care-plans/assessment-destinations";
 import { AssessmentRenderer } from "@/components/assessments/assessment-renderer";
 import {
   Loader2,
@@ -29,6 +30,7 @@ import {
 interface Assessment {
   id: string;
   status: string;
+  carePlanSource: CarePlanSource;
   carePlans?: { id: string }[];
   assessmentType: string;
   startedAt: string;
@@ -665,6 +667,9 @@ export default function AssessmentDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Assessment Questions</CardTitle>
+          <p className="text-sm text-foreground-secondary">
+            Care plan labels show where recorded answers appear in the generated CMS-485 draft.
+          </p>
           {assessment.template.description && (
             <p className="text-sm text-foreground-secondary">
               {assessment.template.description}
@@ -674,6 +679,7 @@ export default function AssessmentDetailPage() {
         <CardContent>
           <AssessmentRenderer
             template={assessment.template}
+            carePlanSource={assessment.carePlanSource}
             responses={localResponses}
             isReadOnly={isReadOnly}
             onResponseChange={handleResponseChange}

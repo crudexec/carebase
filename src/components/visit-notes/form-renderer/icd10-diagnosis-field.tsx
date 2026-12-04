@@ -9,13 +9,15 @@ interface ICD10DiagnosisFieldProps {
   onChange: (value: ICD10DiagnosisValue[]) => void;
   disabled?: boolean;
   maxItems?: number;
+  fixedType?: "PRIMARY" | "SECONDARY";
 }
 
 export function ICD10DiagnosisField({
   value = [],
   onChange,
   disabled,
-  maxItems,
+  fixedType,
+  maxItems = fixedType === "PRIMARY" ? 1 : undefined,
 }: ICD10DiagnosisFieldProps) {
   const handleSelect = (code: string, description: string) => {
     // Check if already added
@@ -27,7 +29,7 @@ export function ICD10DiagnosisField({
     const newDiagnosis: ICD10DiagnosisValue = {
       code,
       description,
-      type: value.length === 0 ? "PRIMARY" : "SECONDARY",
+      type: fixedType ?? (value.length === 0 ? "PRIMARY" : "SECONDARY"),
     };
 
     onChange([...value, newDiagnosis]);
@@ -49,7 +51,7 @@ export function ICD10DiagnosisField({
 
   return (
     <div className="space-y-3">
-      {!disabled && (
+      {!disabled && (!maxItems || value.length < maxItems) && (
         <ICD10Search
           onSelect={handleSelect}
           placeholder="Search ICD-10 codes (e.g., diabetes, E11)..."
@@ -65,14 +67,14 @@ export function ICD10DiagnosisField({
               description={diagnosis.description}
               type={diagnosis.type || "SECONDARY"}
               onRemove={() => handleRemove(diagnosis.code)}
-              onTypeChange={(type) => handleTypeChange(diagnosis.code, type)}
+              onTypeChange={fixedType ? undefined : (type) => handleTypeChange(diagnosis.code, type)}
               isEditable={!disabled}
             />
           ))}
         </div>
       ) : (
         <p className="text-sm text-foreground-tertiary py-2">
-          No diagnoses added yet. Search above to add ICD-10 codes.
+          {disabled ? "No diagnoses recorded." : "Search by diagnosis or ICD-10 code."}
         </p>
       )}
     </div>

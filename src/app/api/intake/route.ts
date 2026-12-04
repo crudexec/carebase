@@ -102,7 +102,7 @@ export async function GET(request: Request) {
 
 const createIntakeSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
-  referralId: z.string().optional(),
+  referralId: z.never().optional(),
   scheduledDate: z.string().optional(),
   notes: z.string().optional(),
 });
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { clientId, referralId, scheduledDate, notes } = validation.data;
+    const { clientId, scheduledDate, notes } = validation.data;
 
     // Verify client exists and belongs to company
     const client = await prisma.client.findFirst({
@@ -177,7 +177,6 @@ export async function POST(request: Request) {
         companyId: session.user.companyId,
         intakeNumber,
         clientId,
-        referralId,
         intakeCoordinatorId: session.user.id,
         status: scheduledDate ? "ASSESSMENT_SCHEDULED" : "REFERRAL",
         targetStartDate: scheduledDate ? new Date(scheduledDate) : null,

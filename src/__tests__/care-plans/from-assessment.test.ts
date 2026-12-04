@@ -24,7 +24,7 @@ beforeEach(() => {
     status: "COMPLETED",
     client: { firstName: "Pat", lastName: "Example" }, company: { name: "Example Care" },
     templateId: "carebase-care-planning-v1",
-    template: { name: "Care planning", version: 1, sections: [{ title: "Care needs", items }] },
+    template: { id: "carebase-care-planning-v1", name: "Care planning", version: 1, sections: [{ title: "Care needs", items }] },
     responses: [
       { itemId: "a", valueText: "Reviewed allergy", valueNumber: null },
       { itemId: "g", valueText: "Prepare breakfast", valueNumber: null },
@@ -88,5 +88,86 @@ test("upgrades earlier assessment drafts while retaining reviewed answers and fi
   const summary = "Goals and planned services\nPatient goals and expected outcomes: Independent transfers\nPlanned visit frequency and duration: Weekly";
   expect(legacy485Values({ summary, cert485Goals: "Reviewed goal" })).toMatchObject({
     summary, cert485Goals: "Reviewed goal", cert485Orders: "Planned visit frequency and duration: Weekly",
+  });
+});
+
+test.each([
+  ["carebase-skilled-nursing-v2", 2, null, true],
+  ["old-installed-id", 1, null, true],
+  ["agency-copy", 1, "agency", false],
+])("maps nursing interventions by template identity (%s)", async (id, version, companyId, mapped) => {
+  const source = await tx.assessment.findFirst();
+  source.templateId = id;
+  Object.assign(source.template, { id, version, name: "Skilled Nursing Assessment", companyId, stateConfigId: null });
+  source.template.sections[0].items = [
+    { ...items[0], id: "i", code: "NURSING_INTERVENTIONS", question: "Planned Nursing Interventions",
+      responseType: "MULTIPLE_CHOICE", responseOptions: [{ value: "wound_care", label: "Wound Care" }] },
+    { ...items[0], id: "f", code: "NURSING_VISIT_FREQUENCY", question: "Recommended Visit Frequency" },
+    { ...items[0], id: "h", code: "NURSING_HOMEBOUND", question: "Homebound justification" },
+  ];
+  source.responses = [
+    { itemId: "i", valueText: "wound_care" },
+    { itemId: "f", valueText: "Twice weekly" },
+    { itemId: "h", valueText: "Needs assistance on stairs" },
+  ];
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  const { formData } = tx.carePlan.create.mock.calls[0][0].data;
+  expect(formData.summary).toContain("Homebound justification: Needs assistance on stairs");
+  if (mapped) {
+    expect(formData.cert485Orders).toBe("Planned Nursing Interventions: Wound Care\nRecommended Visit Frequency: Twice weekly");
+  } else {
+    expect(formData.cert485Orders).toBeUndefined();
+    expect(formData.summary).toContain("Planned Nursing Interventions: Wound Care");
+  }
+  expect(formData.cert485Goals).toBeUndefined();
+});
+
+test("keeps nursing selections, dates and diagnoses editable and carries only documented goals", async () => {
+  const source = await tx.assessment.findFirst();
+  source.templateId = source.template.id = "carebase-skilled-nursing-v2";
+  source.client.primaryDiagnosis = "chart-code";
+  const answers = [
+    ["NURSING_CERT_START", "DATE", "2026-12-03"],
+    ["NURSING_PRINCIPAL_DIAGNOSIS", "TEXT_LONG", "Documented diagnosis"],
+    ["NURSING_ACTIVITIES", "MULTIPLE_CHOICE", "Walker,Up as tolerated"],
+    ["NURSING_PROGNOSIS", "SINGLE_CHOICE", "Fair"],
+    ["NURSING_GOALS", "TEXT_LONG", "Transfers independently by day 30"],
+  ];
+  source.template.sections[0].items = answers.map(([code, responseType]) =>
+    ({ ...items[0], id: code, code, question: code, responseType }));
+  source.responses = answers.map(([itemId, , valueText]) =>
+    ({ itemId, valueText, notes: itemId === "NURSING_ACTIVITIES" ? "Reviewed with patient" : null }));
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  const draft = tx.carePlan.create.mock.calls[0][0].data;
+  expect(draft).toMatchObject({
+    certStartDate: new Date("2026-12-03"), prognosis: "Fair", activitiesPermitted: ["Walker", "Up as tolerated"],
+    formData: { certStartDate: "2026-12-03", principalDiagnosis: "Documented diagnosis",
+      principalCode: "chart-code", activitiesPermitted: ["Walker", "Up as tolerated"], prognosis: "Fair",
+      cert485Goals: "NURSING_GOALS: Transfers independently by day 30" },
+  });
+  expect(draft.summary).toContain("Reviewed with patient");
+  expect(draft).not.toHaveProperty("principalDiagnosis");
+  expect(draft.formData).not.toHaveProperty("certEndDate");
+});
+
+test("fills CMS-485 boxes 11 and 13 from selected diagnosis codes and descriptions in order", async () => {
+  const source = await tx.assessment.findFirst();
+  source.templateId = source.template.id = "carebase-skilled-nursing-v2";
+  source.client.primaryDiagnosis = "old-chart-code";
+  source.template.sections[0].items = [
+    { ...items[0], id: "primary", code: "NURSING_PRINCIPAL_DIAGNOSIS", responseType: "ICD10_DIAGNOSIS" },
+    { ...items[0], id: "others", code: "NURSING_OTHER_DIAGNOSES", responseType: "ICD10_DIAGNOSIS" },
+  ];
+  source.responses = [
+    { itemId: "primary", valueJson: [{ code: "I10", description: "Essential (primary) hypertension" }] },
+    { itemId: "others", valueText: JSON.stringify([
+      { code: "R26.2", description: "Difficulty in walking, not elsewhere classified" },
+      { code: "R53.1", description: "Weakness" },
+    ]) },
+  ];
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  expect(tx.carePlan.create.mock.calls[0][0].data.formData).toMatchObject({
+    principalCode: "I10", principalDiagnosis: "Essential (primary) hypertension",
+    otherCodes: "R26.2\nR53.1", otherDiagnoses: "Difficulty in walking, not elsewhere classified\nWeakness",
   });
 });

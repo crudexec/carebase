@@ -1,5 +1,6 @@
 "use client";
 
+import { isSkilledNursingAssessment } from "@/lib/care-plans/assessment-sources";
 import * as React from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
@@ -68,7 +69,9 @@ interface IntakeData {
     template: {
       id: string;
       name: string;
-      code: string;
+      version: number;
+      companyId: string | null;
+      stateConfigId: string | null;
       maxScore: number | null;
     };
   }[];
@@ -102,6 +105,7 @@ interface AvailableTemplate {
   name: string;
   description: string | null;
   isRequired: boolean;
+  isActive: boolean;
   sections: {
     id: string;
     items: { id: string }[];
@@ -172,10 +176,10 @@ export default function IntakeWizardPage() {
       }
 
       setIntake(data.intake);
-      const standard = (data.intake.assessments as IntakeData["assessments"]).find(
-        a => a.status === "COMPLETED" && a.template.id === "carebase-care-planning-v1"
+      const preferredSource = (data.intake.assessments as IntakeData["assessments"]).find(
+        a => a.status === "COMPLETED" && (isSkilledNursingAssessment(a.template) || a.template.id === "carebase-care-planning-v1")
       );
-      setSourceId(standard?.id ?? "");
+      setSourceId(preferredSource?.id ?? "");
       setAvailableTemplates(data.availableTemplates || []);
       setConsentForms(data.consentForms || []);
       setAvailableConsentForms(data.availableConsentForms || []);
@@ -553,7 +557,7 @@ export default function IntakeWizardPage() {
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
-                            <p className="font-semibold">{template.name}</p>
+                            <p className="font-semibold">{template.name}{!template.isActive && " (previous version)"}</p>
                             {existing && (
                               <span
                                 className={`text-xs px-2 py-0.5 rounded-full ${

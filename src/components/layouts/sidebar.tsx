@@ -103,12 +103,6 @@ const navigation: NavEntry[] = [
         roles: ["ADMIN", "OPS_MANAGER", "CLINICAL_DIRECTOR", "STAFF", "SUPERVISOR"],
       },
       {
-        label: "Referral Pipeline",
-        href: "/referrals",
-        icon: UserPlus,
-        roles: ["ADMIN", "OPS_MANAGER", "CLINICAL_DIRECTOR", "STAFF"],
-      },
-      {
         label: "Intake",
         href: "/intake",
         icon: ClipboardCheck,

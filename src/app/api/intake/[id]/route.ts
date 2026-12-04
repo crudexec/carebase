@@ -1,3 +1,4 @@
+import { isSkilledNursingAssessment } from "@/lib/care-plans/assessment-sources";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -62,6 +63,9 @@ export async function GET(request: Request, { params }: RouteParams) {
               select: {
                 id: true,
                 name: true,
+                version: true,
+                companyId: true,
+                stateConfigId: true,
                 description: true,
                 maxScore: true,
               },
@@ -108,10 +112,14 @@ export async function GET(request: Request, { params }: RouteParams) {
       },
     });
 
-    // Get all available assessment templates (state-level, company-level, and global)
+    // Keep earlier nursing assessments accessible in the intake where they were started.
+    const nursingTemplateIds = intake.assessments
+      .filter(assessment => isSkilledNursingAssessment(assessment.template))
+      .map(assessment => assessment.template.id);
+
     const availableTemplates = await prisma.assessmentTemplate.findMany({
       where: {
-        isActive: true,
+        AND: { OR: [{ isActive: true }, { id: { in: nursingTemplateIds } }] },
         OR: [
           // State-specific templates
           ...(companyState?.stateConfigId ? [{ stateConfigId: companyState.stateConfigId }] : []),
@@ -125,6 +133,7 @@ export async function GET(request: Request, { params }: RouteParams) {
         id: true,
         name: true,
         description: true,
+        isActive: true,
         isRequired: true,
         sections: {
           select: {

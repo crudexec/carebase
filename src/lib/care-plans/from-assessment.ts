@@ -4,31 +4,16 @@ import {
   parseAssessmentTemplateSnapshot,
   snapshotToRenderedTemplate,
 } from "@/lib/assessments/snapshots";
+import { readDiagnosisSelections } from "@/lib/assessments/icd10";
 import { formatAssessmentResponseForPdf } from "@/lib/assessments/pdf-format";
+import { assessmentDestination, carePlanSource, type DraftField, type NursingDate, type NursingSelection } from "./assessment-destinations";
 import { cms485ChartFields, cms485Snapshot } from "./cms-485";
 
-const standardFields = {
-  CPA_MEDICATIONS: "medications",
-  CPA_ALLERGIES: "allergies",
-  CPA_NUTRITION: "nutritionalRequirements",
-  CPA_FUNCTION: "otherFunctionalLimit",
-  CPA_COGNITION: "cognitiveStatus",
-  CPA_EQUIPMENT: "dmeSupplies",
-  CPA_SAFETY: "safetyMeasures",
-  CPA_CAREGIVER: "caregiverNeeds",
-  CPA_PREFERENCES: "carePreferences",
-  CPA_INTERVENTIONS: "cert485Orders",
-  CPA_FREQUENCY: "cert485Orders",
-  CPA_GOALS: "cert485Goals",
-  CPA_DISCHARGE: "cert485Goals",
-} as const;
-
-type DraftFields = Partial<
-  Record<
-    (typeof standardFields)[keyof typeof standardFields] | "summary",
-    string
-  >
->;
+function calendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
+}
 
 export async function generateAssessmentPlan(
   assessmentId: string,
@@ -77,19 +62,35 @@ export async function generateAssessmentPlan(
     const responses = new Map(
       assessment.responses.map((response) => [response.itemId, response]),
     );
-    const fields: DraftFields = {};
+    const source = carePlanSource(assessment.template);
+    const fields: Partial<Record<DraftField, string>> = {};
+    const selections: Partial<Record<NursingSelection, string[]>> = {};
+    const dates: Partial<Record<NursingDate, Date>> = {};
+    const formOnly: Record<string, string> = {};
+    let prognosis: string | undefined;
     const sections: string[] = [];
     for (const section of template.sections) {
       const findings: string[] = [];
       for (const item of section.items) {
         const response = responses.get(item.id);
-        if (
-          !response ||
-          ["PHOTO", "SIGNATURE", "BODY_MAP", "ICD10_DIAGNOSIS"].includes(
-            item.responseType,
-          )
-        )
+        if (!response) continue;
+        const target = assessmentDestination(source, item);
+        if (!target) continue;
+        const notes = response.notes?.trim();
+        if (target.kind === "diagnosis") {
+          const diagnoses = readDiagnosisSelections(response.valueJson ?? response.valueText);
+          if (diagnoses.length) {
+            if (target.field === "principalDiagnosis") {
+              formOnly.principalCode = diagnoses[0].code;
+              formOnly.principalDiagnosis = diagnoses[0].description;
+            } else {
+              formOnly.otherCodes = diagnoses.map(d => d.code).join("\n");
+              formOnly.otherDiagnoses = diagnoses.map(d => d.description).join("\n");
+            }
+          }
+          if (notes) findings.push(`${item.question}: ${notes}`);
           continue;
+        }
         const lines = formatAssessmentResponseForPdf(item, {
           ...response,
           valueNumber: response.valueNumber?.toNumber() ?? null,
@@ -99,32 +100,47 @@ export async function generateAssessmentPlan(
           (lines.length === 1 && lines[0] === "Not answered")
         )
           continue;
-        if (response.notes?.trim()) lines.push(response.notes.trim());
-        const text = lines.join("\n");
-        if (
-          assessment.templateId === "carebase-care-planning-v1" &&
-          Object.hasOwn(standardFields, item.code)
-        ) {
-          const key = standardFields[item.code as keyof typeof standardFields];
-          const entry = key === "cert485Orders" || key === "cert485Goals" ? `${item.question}: ${text}` : text;
+        const answer = lines.join("\n");
+        const text = notes ? `${answer}\n${notes}` : answer;
+        if (target.kind === "text") {
+          const key = target.field;
+          const label = key === "cert485Orders" || key === "cert485Goals" ||
+            (source === "nursing" && (key === "cognitiveStatus" || key === "otherFunctionalLimit"));
+          const entry = label ? `${item.question}: ${text}` : text;
           fields[key] = [fields[key], entry].filter(Boolean).join("\n");
+          continue;
+        }
+
+        const date = target.kind === "date" ? calendarDate(answer) : null;
+        if (target.kind === "form") {
+          formOnly[target.field] = answer;
+        } else if (target.kind === "selection") {
+          selections[target.field] = lines;
+        } else if (target.kind === "date" && date) {
+          dates[target.field] = date;
+          formOnly[target.field] = answer;
+        } else if (target.kind === "prognosis") {
+          prognosis = answer;
         } else {
           findings.push(`${item.question}: ${text}`);
+          continue;
         }
+        if (notes) findings.push(`${item.question}: ${notes}`);
       }
       if (findings.length)
         sections.push([section.title, ...findings].join("\n"));
     }
     if (assessment.notes?.trim()) sections.push(assessment.notes.trim());
     if (sections.length) fields.summary = sections.join("\n\n");
-    if (!Object.keys(fields).length)
+    const planFields = { ...fields, ...selections, ...(prognosis && { prognosis }) };
+    if (!Object.keys(planFields).length && !Object.keys(formOnly).length)
       return {
         error: "The assessment has no recorded findings to carry forward",
         status: 422,
       };
 
     const { client, company } = assessment;
-    const formData = { ...cms485ChartFields(client, company), ...fields };
+    const formData = { ...cms485ChartFields(client, company), ...formOnly, ...planFields };
     const carePlan = await tx.carePlan.create({
       data: {
         assessmentId,
@@ -134,7 +150,8 @@ export async function generateAssessmentPlan(
         intakeId: assessment.intakeId,
         planNumber: `CP-${crypto.randomUUID()}`,
         status: "DRAFT",
-        ...fields,
+        ...planFields,
+        ...dates,
         isCert485: true,
         formData,
         formSchemaSnapshot: cms485Snapshot({

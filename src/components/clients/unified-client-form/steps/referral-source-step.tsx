@@ -3,22 +3,18 @@
 import * as React from "react";
 import { Input, DateInput, Label, Select, Textarea } from "@/components/ui";
 import { FileText } from "lucide-react";
-import { StepProps, ReferralSource, StaffMember } from "../types";
+import { StepProps, ReferralSource } from "../types";
 
 interface ReferralSourceStepProps extends StepProps {
   sources: ReferralSource[];
-  staff: StaffMember[];
   isLoadingSources?: boolean;
-  isLoadingStaff?: boolean;
 }
 
 export function ReferralSourceStep({
   data,
   onChange,
   sources,
-  staff,
   isLoadingSources,
-  isLoadingStaff,
 }: ReferralSourceStepProps) {
   const showOtherField = data.referralSourceId === "OTHER";
 
@@ -30,9 +26,6 @@ export function ReferralSourceStep({
         </div>
         <div>
           <h2 className="text-lg font-semibold text-foreground">Referral Source</h2>
-          <p className="text-sm text-foreground-secondary">
-            Track where this referral came from
-          </p>
         </div>
       </div>
 
@@ -79,29 +72,6 @@ export function ReferralSourceStep({
           />
         </div>
       )}
-
-      {/* Assigned To */}
-      <div className="space-y-2">
-        <Label htmlFor="assignedToId">Assign To</Label>
-        <Select
-          id="assignedToId"
-          value={data.assignedToId}
-          onChange={(e) => onChange({ assignedToId: e.target.value })}
-          disabled={isLoadingStaff}
-        >
-          <option value="">
-            {isLoadingStaff ? "Loading staff..." : "Select staff member..."}
-          </option>
-          {staff.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.firstName} {member.lastName}
-            </option>
-          ))}
-        </Select>
-        <p className="text-xs text-foreground-tertiary">
-          Staff member responsible for follow-up on this referral
-        </p>
-      </div>
 
       {/* Reason for Referral */}
       <div className="space-y-2">

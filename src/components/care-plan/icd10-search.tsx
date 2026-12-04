@@ -30,55 +30,49 @@ export function ICD10Search({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const searchICD10 = React.useCallback(async (searchQuery: string) => {
-    if (searchQuery.length < 2) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `/api/lookup/icd10?terms=${encodeURIComponent(searchQuery)}&maxList=15`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setResults(data.results || []);
-        setIsOpen(true);
-      }
-    } catch (error) {
-      console.error("ICD-10 search error:", error);
-      setResults([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   React.useEffect(() => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = setTimeout(() => {
-      searchICD10(query);
-    }, 300);
+    const terms = query.trim();
+    setResults([]);
+    setIsOpen(false);
+    setIsLoading(false);
+    if (terms.length < 2) return;
 
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch(
+          `/api/lookup/icd10?terms=${encodeURIComponent(terms)}&maxList=15`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setResults(data.results || []);
+          setIsOpen(document.activeElement === inputRef.current);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("ICD-10 search error:", error);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [query, searchICD10]);
+  }, [query]);
 
   // Calculate dropdown position based on input element
   const updateDropdownPosition = React.useCallback(() => {
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const openAbove = below < Math.min(264, rect.top);
       setDropdownStyle({
         position: "fixed",
-        top: rect.bottom + 4,
+        ...(openAbove ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+        maxHeight: Math.min(256, Math.max(0, (openAbove ? rect.top : below) - 8)),
         left: rect.left,
         width: rect.width,
         zIndex: 9999,
@@ -194,7 +188,7 @@ interface DiagnosisItemProps {
   description: string;
   type: string;
   onRemove: () => void;
-  onTypeChange: (type: string) => void;
+  onTypeChange?: (type: string) => void;
   isEditable?: boolean;
 }
 
@@ -219,20 +213,23 @@ export function DiagnosisItem({
       </span>
       {isEditable && (
         <>
-          <select
-            value={type}
-            onChange={(e) => onTypeChange(e.target.value)}
-            className="text-xs border border-border rounded px-2 py-1 bg-white"
-          >
-            <option value="PRIMARY">Primary</option>
-            <option value="SECONDARY">Secondary</option>
-            <option value="ADMITTING">Admitting</option>
-            <option value="PRINCIPAL">Principal</option>
-          </select>
+          {onTypeChange && (
+            <select
+              value={type}
+              onChange={(e) => onTypeChange(e.target.value)}
+              className="text-xs border border-border rounded px-2 py-1 bg-white"
+            >
+              <option value="PRIMARY">Primary</option>
+              <option value="SECONDARY">Secondary</option>
+              <option value="ADMITTING">Admitting</option>
+              <option value="PRINCIPAL">Principal</option>
+            </select>
+          )}
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            aria-label={`Remove ${code}`}
             onClick={onRemove}
             className="p-1 h-auto"
           >

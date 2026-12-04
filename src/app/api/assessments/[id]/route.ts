@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { carePlanSource } from "@/lib/care-plans/assessment-destinations";
+import { diagnosisSelectionSchema } from "@/lib/assessments/icd10";
 import {
   parseAssessmentTemplateSnapshot,
   snapshotToRenderedTemplate,
@@ -22,6 +24,7 @@ const NUMERIC_RESPONSE_TYPES = new Set([
 const BOOLEAN_RESPONSE_TYPES = new Set(["YES_NO"]);
 
 const JSON_RESPONSE_TYPES = new Set([
+  "ICD10_DIAGNOSIS",
   "MULTI_SELECT",
   "MULTIPLE_CHOICE",
   "LIST",
@@ -112,6 +115,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     // Transform responses to use frontend field names
     const transformedAssessment = {
       ...assessment,
+      carePlanSource: carePlanSource(assessment.template),
       template: snapshot
         ? snapshotToRenderedTemplate(snapshot)
         : assessment.template,
@@ -140,6 +144,7 @@ const responseSchema = z.object({
     z.number(),
     z.boolean(),
     z.array(z.string()),
+    z.array(diagnosisSelectionSchema),
     z.null(),
   ]).optional(),
   notes: z.string().nullable().optional(),
@@ -285,6 +290,8 @@ export async function PATCH(request: Request, { params }: RouteParams) {
                   : (parsed as Prisma.InputJsonValue);
                 valueText = value;
               } catch {
+                // The checkbox renderer sends comma-separated text after editing a selection.
+                valueJson = Prisma.DbNull;
                 valueText = value;
               }
             } else {
@@ -384,6 +391,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     // Transform responses to use frontend field names
     const transformedAssessment = updatedAssessment ? {
       ...updatedAssessment,
+      carePlanSource: carePlanSource(updatedAssessment.template),
       template: snapshot
         ? snapshotToRenderedTemplate(snapshot)
         : updatedAssessment.template,

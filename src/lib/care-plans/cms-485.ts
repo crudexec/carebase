@@ -173,6 +173,18 @@ const sections = [
   ]),
 ].map((s, order) => ({ ...s, order }));
 
+// Read the printed box number from the same field label used by the plan editor.
+const boxNumbers = new Map(sections.flatMap(section =>
+  section.fields.map(field => {
+    const box = /^(\d+[AB]?)\./.exec(field.label)?.[1];
+    return [field.id, box] as const;
+  }),
+));
+
+export function cms485BoxNumber(field: string) {
+  return boxNumbers.get(field);
+}
+
 export function cms485ChartFields(
   client: {
     firstName: string;

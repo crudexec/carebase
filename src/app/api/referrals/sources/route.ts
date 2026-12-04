@@ -20,30 +20,7 @@ export async function GET() {
       orderBy: [{ type: "asc" }, { name: "asc" }],
     });
 
-    // Get referral counts per source
-    const referralCounts = await prisma.referral.groupBy({
-      by: ["referralSourceId"],
-      where: {
-        companyId: session.user.companyId,
-        referralSourceId: { not: null },
-      },
-      _count: true,
-    });
-
-    const countsMap = referralCounts.reduce(
-      (acc, curr) => ({
-        ...acc,
-        [curr.referralSourceId!]: curr._count,
-      }),
-      {} as Record<string, number>
-    );
-
-    const sourcesWithCounts = sources.map((source) => ({
-      ...source,
-      referralCount: countsMap[source.id] || 0,
-    }));
-
-    return NextResponse.json({ sources: sourcesWithCounts });
+    return NextResponse.json({ sources });
   } catch (error) {
     console.error("Error fetching referral sources:", error);
     return NextResponse.json(

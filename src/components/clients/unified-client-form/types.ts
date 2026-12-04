@@ -1,4 +1,4 @@
-// Types for the unified client/referral creation form
+// Types for the client creation form
 
 export interface BasicInfoData {
   firstName: string;
@@ -14,10 +14,6 @@ export interface BasicInfoData {
 
 export interface CareNeedsData {
   primaryDiagnosis: string;
-  requestedServices: string[];
-  hoursRequested: string;
-  urgency: "ROUTINE" | "URGENT" | "STAT";
-  specialNeeds: string;
 }
 
 export interface ReferralSourceData {
@@ -25,7 +21,6 @@ export interface ReferralSourceData {
   referralSourceOther: string;
   referralDate: string;
   reason: string;
-  assignedToId: string;
 }
 
 export interface FullProfileData {
@@ -65,12 +60,6 @@ export interface ReferralSource {
   type: string;
 }
 
-export interface StaffMember {
-  id: string;
-  firstName: string;
-  lastName: string;
-}
-
 export interface CarerData {
   id: string;
   firstName: string;
@@ -79,19 +68,6 @@ export interface CarerData {
   role?: string;
 }
 
-export const SERVICE_OPTIONS = [
-  "Personal Care",
-  "Bathing Assistance",
-  "Dressing Assistance",
-  "Toileting Assistance",
-  "Meal Preparation",
-  "Medication Reminders",
-  "Light Housekeeping",
-  "Companionship",
-  "Transportation",
-  "Respite Care",
-] as const;
-
 export const US_STATES = [
   { value: "MD", label: "Maryland" },
   { value: "DC", label: "District of Columbia" },
@@ -99,12 +75,6 @@ export const US_STATES = [
   { value: "PA", label: "Pennsylvania" },
   { value: "DE", label: "Delaware" },
   { value: "WV", label: "West Virginia" },
-] as const;
-
-export const URGENCY_OPTIONS = [
-  { value: "ROUTINE", label: "Routine" },
-  { value: "URGENT", label: "Urgent" },
-  { value: "STAT", label: "STAT (Immediate)" },
 ] as const;
 
 export const CLIENT_STATUS_OPTIONS = [
@@ -127,16 +97,11 @@ export const DEFAULT_FORM_DATA: UnifiedFormData = {
   zipCode: "",
   // Care Needs
   primaryDiagnosis: "",
-  requestedServices: [],
-  hoursRequested: "",
-  urgency: "ROUTINE",
-  specialNeeds: "",
   // Referral Source
   referralSourceId: "",
   referralSourceOther: "",
   referralDate: new Date().toISOString().split("T")[0],
   reason: "",
-  assignedToId: "",
   // Full Profile
   emergencyContact: "",
   emergencyPhone: "",

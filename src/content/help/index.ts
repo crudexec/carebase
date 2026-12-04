@@ -39,7 +39,7 @@ export const helpCategories: HelpCategory[] = [
     slug: "clients",
     title: "Client Management",
     icon: "Users",
-    description: "Managing clients, referrals, and care plans",
+    description: "Managing clients and care plans",
     order: 2,
   },
   {
@@ -153,7 +153,6 @@ The CareBase dashboard is designed to give you quick access to the features you 
 The sidebar on the left contains the main navigation menu. It's organized into groups:
 
 ### Client Management
-- **Referrals** - New client referrals awaiting processing
 - **Intake** - Clients in the intake/onboarding process
 - **Clients** - All active clients
 - **Assessments** - Client assessments and evaluations

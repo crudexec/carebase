@@ -1,3 +1,5 @@
+import { readDiagnosisSelections } from "./icd10";
+
 type ChoiceOption = {
   value: string | number;
   label?: string;
@@ -246,6 +248,13 @@ export function formatAssessmentResponseForPdf(
         const optionLabel = findOptionLabel(choiceOptions, String(value));
         return optionLabel ?? String(value);
       });
+    }
+
+    case "ICD10_DIAGNOSIS": {
+      const diagnoses = readDiagnosisSelections(valueJson);
+      return diagnoses.length
+        ? diagnoses.map(d => `${d.code} — ${d.description}`)
+        : ["Not answered"];
     }
 
     case "LIST": {

@@ -5,13 +5,13 @@ import {
   AssessmentItemData,
   ResponseValue,
   ChoiceOption,
-  ICD10DiagnosisValue,
   ListItemValue,
   RepeaterItemValue,
   ListResponseConfig,
   RepeaterResponseConfig,
 } from "@/lib/assessments/types";
 import { Input, DateInput, Textarea, Label, Button, Select } from "@/components/ui";
+import { diagnosisRole, readDiagnosisSelections } from "@/lib/assessments/icd10";
 import { cn } from "@/lib/utils";
 import { ICD10DiagnosisField } from "@/components/visit-notes/form-renderer/icd10-diagnosis-field";
 import { Plus, Trash2 } from "lucide-react";
@@ -183,7 +183,8 @@ function renderQuestionInput(
     case "ICD10_DIAGNOSIS":
       return (
         <ICD10DiagnosisField
-          value={(value as ICD10DiagnosisValue[]) || []}
+          value={readDiagnosisSelections(value)}
+          fixedType={diagnosisRole(item.responseOptions)}
           onChange={(v) => onChange(v)}
           disabled={disabled}
         />

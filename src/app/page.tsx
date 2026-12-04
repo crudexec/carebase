@@ -71,7 +71,7 @@ const faqs = [
   {
     question: "What can my agency manage in CareBase?",
     answer:
-      "CareBase brings together client intake and referrals, assessments, care plans, scheduling, electronic visit verification, visit notes, staff credentials and training, authorizations, claims, invoices, payroll, and reporting. The feature explorer above shows how these tools support different parts of your day.",
+      "CareBase brings together client intake, assessments, care plans, scheduling, electronic visit verification, visit notes, staff credentials and training, authorizations, claims, invoices, payroll, and reporting. The feature explorer above shows how these tools support different parts of your day.",
   },
   {
     question: "Can we use our own forms and care templates?",
@@ -243,7 +243,7 @@ export default function Home() {
             <div className={styles.heroFoot}>
               <p>Built around the way home care works.</p>
               <a href="#features">
-                From first referral to ongoing care{" "}
+                From intake to ongoing care{" "}
                 <ArrowDown size={16} aria-hidden="true" />
               </a>
             </div>

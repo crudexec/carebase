@@ -20,11 +20,11 @@ const groups = [
     icon: Heart,
     title: "Start with the person. Keep their story together.",
     description:
-      "Move from referral to a clear plan of care, with the client’s needs, documents, and care team connected along the way.",
+      "Move from intake to a clear plan of care, with the client’s needs, documents, and care team connected along the way.",
     features: [
       [
-        "Intake & referrals",
-        "Track referrals and guide new clients through intake with the information your team needs.",
+        "Client intake",
+        "Guide new clients through intake with the information your team needs.",
       ],
       [
         "Client profiles & forms",

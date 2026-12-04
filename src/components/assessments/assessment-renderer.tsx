@@ -38,6 +38,10 @@ import {
   Activity,
   Stethoscope,
 } from "lucide-react";
+import { assessmentDestination, type CarePlanSource } from "@/lib/care-plans/assessment-destinations";
+import { cms485BoxNumber } from "@/lib/care-plans/cms-485";
+import { ICD10DiagnosisField } from "@/components/visit-notes/form-renderer/icd10-diagnosis-field";
+import { diagnosisRole, readDiagnosisSelections } from "@/lib/assessments/icd10";
 import { cn } from "@/lib/utils";
 
 // Types for LIST and REPEATER field configurations
@@ -109,6 +113,7 @@ interface AssessmentResponse {
 }
 
 interface AssessmentRendererProps {
+  carePlanSource?: CarePlanSource;
   template: AssessmentTemplate;
   responses: AssessmentResponse[];
   isReadOnly?: boolean;
@@ -164,6 +169,7 @@ const TEXT_PRIORITY_RESPONSE_TYPES = new Set([
 ]);
 
 export function AssessmentRenderer({
+  carePlanSource,
   template,
   responses,
   isReadOnly = false,
@@ -192,6 +198,7 @@ export function AssessmentRenderer({
   // Check if an item has a response
   const hasResponse = (item: AssessmentItem): boolean => {
     const value = getResponseValue(item);
+    if (item.responseType === "ICD10_DIAGNOSIS") return readDiagnosisSelections(value).length > 0;
     return value !== "" && value !== null && value !== undefined;
   };
 
@@ -253,6 +260,8 @@ export function AssessmentRenderer({
     const options = (item.responseOptions || item.options) as { value: number | string; label: string }[] | null;
     const Icon = RESPONSE_TYPE_ICONS[item.responseType] || FileText;
     const answered = hasResponse(item);
+    const target = carePlanSource && assessmentDestination(carePlanSource, item);
+    const box = target && cms485BoxNumber(target.field);
 
     return (
       <div
@@ -290,12 +299,23 @@ export function AssessmentRenderer({
               )} />
             </div>
             <div className="flex-1 min-w-0">
-              <Label className="text-base font-medium leading-snug text-foreground">
-                {getItemLabel(item)}
-                {item.isRequired && (
-                  <span className="ml-1.5 text-error">*</span>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <Label className="text-base font-medium leading-snug text-foreground">
+                  {getItemLabel(item)}
+                  {item.isRequired && (
+                    <span className="ml-1.5 text-error">*</span>
+                  )}
+                </Label>
+                {target && (
+                  <span className={cn(
+                    "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium",
+                    box ? "bg-primary/10 text-primary" : "bg-background-secondary text-foreground-secondary"
+                  )}>
+                    <FileText aria-hidden="true" className="h-3 w-3" />
+                    Care plan · {box ? `Box ${box}` : "Addendum"}
+                  </span>
                 )}
-              </Label>
+              </div>
               {item.description && (
                 <p className="mt-1.5 text-sm text-foreground-secondary leading-relaxed">
                   {item.description}
@@ -781,11 +801,12 @@ export function AssessmentRenderer({
 
       case "ICD10_DIAGNOSIS":
         return (
-          <div className="rounded-lg border border-border p-4">
-            <p className="text-sm text-foreground-secondary">
-              ICD-10 diagnosis search and selection
-            </p>
-          </div>
+          <ICD10DiagnosisField
+            value={readDiagnosisSelections(value)}
+            onChange={diagnoses => onResponseChange?.(item.id, JSON.stringify(diagnoses))}
+            fixedType={diagnosisRole(item.responseOptions)}
+            disabled={isReadOnly}
+          />
         );
 
       case "LIST": {
