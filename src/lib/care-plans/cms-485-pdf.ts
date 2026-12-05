@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { formatMedicationList } from "../medications/medication-list";
 import { activities, limitations, mentalStates, prognoses } from "./cms-485";
 
 type Data = Record<string, unknown>;
@@ -131,7 +132,7 @@ export async function renderCms485(
       [264, 137],
     ],
   );
-  box("10. Medications", value("medications"), 297, 149, 286, 10);
+  box("10. Medications", formatMedicationList(value("medications")), 297, 149, 286, 10);
   // The source form labels the narrow code columns ICD-9-CM. Keep contemporary
   // codes explicitly identified in the diagnosis description instead.
   const diagnosis = (key: string, description: string) =>

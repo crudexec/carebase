@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientDiagnosisData, clientDiagnosisFields } from "@/lib/client-primary-diagnosis";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ClientStatus } from "@prisma/client";
@@ -19,7 +20,7 @@ const unifiedFormSchema = z.object({
     state: z.string().optional(),
     zipCode: z.string().optional(),
     // Care Needs (Step 2)
-    primaryDiagnosis: z.string().optional(),
+    ...clientDiagnosisFields,
     // Referral Source (Step 3)
     referralSourceId: z.string().optional(),
     referralSourceOther: z.string().optional(),
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
       }
       sourceName = source.name;
     }
+    const diagnosis = await clientDiagnosisData(data);
     const client = await prisma.client.create({
       data: {
         companyId: session.user.companyId,
@@ -98,8 +100,7 @@ export async function POST(request: Request) {
         medicaidPayerId: data.medicaidPayerId,
         secondaryInsuranceId: data.secondaryInsuranceId,
         secondaryPayerId: data.secondaryPayerId,
-        primaryDiagnosis: data.primaryDiagnosis,
-        diagnosisCodes: [],
+        ...diagnosis,
         physicianName: data.physicianName,
         physicianNpi: data.physicianNpi,
         physicianPhone: data.physicianPhone,

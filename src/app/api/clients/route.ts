@@ -37,7 +37,7 @@ const createClientSchema = z.object({
 
 const querySchema = z.object({
   search: z.string().optional(),
-  status: z.nativeEnum(ClientStatus).optional(),
+  status: z.array(z.nativeEnum(ClientStatus)).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -64,7 +64,10 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const queryValidation = querySchema.safeParse(Object.fromEntries(searchParams));
+    const queryValidation = querySchema.safeParse({
+      ...Object.fromEntries(searchParams),
+      status: searchParams.has("status") ? searchParams.getAll("status") : undefined,
+    });
 
     if (!queryValidation.success) {
       return NextResponse.json(
@@ -142,14 +145,16 @@ export async function GET(request: Request) {
     }
 
     if (status) {
-      where.status = status;
+      where.status = { in: status };
     }
 
-    if (search) {
-      where.OR = [
-        { firstName: { contains: search, mode: "insensitive" } },
-        { lastName: { contains: search, mode: "insensitive" } },
-      ];
+    if (search?.trim()) {
+      where.AND = search.trim().split(/\s+/).map(part => ({
+        OR: [
+          { firstName: { contains: part, mode: "insensitive" } },
+          { lastName: { contains: part, mode: "insensitive" } },
+        ],
+      }));
     }
 
     console.log(`[Clients API] Final where clause:`, JSON.stringify(where, null, 2));

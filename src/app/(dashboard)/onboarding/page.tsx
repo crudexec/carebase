@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { OnboardingStage } from "@prisma/client";
+import { ClientPrimaryDiagnosisField } from "@/components/clients/client-primary-diagnosis-field";
 import { KanbanBoard } from "@/components/onboarding/kanban-board";
 import { OnboardingClient } from "@/components/onboarding/kanban-card";
 import { canMoveCards as checkCanMoveCards, canApproveClinical as checkCanApproveClinical } from "@/lib/onboarding";
@@ -31,6 +32,8 @@ export default function OnboardingPage() {
     phone: "",
     address: "",
     medicalNotes: "",
+    primaryDiagnosis: "",
+    primaryDiagnosisDescription: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -129,6 +132,8 @@ export default function OnboardingPage() {
         phone: "",
         address: "",
         medicalNotes: "",
+        primaryDiagnosis: "",
+        primaryDiagnosisDescription: "",
       });
       // Refresh to get the new client
       await fetchClients(false);
@@ -251,7 +256,7 @@ export default function OnboardingPage() {
       {/* Add Client Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-md">
+          <Card className="w-full max-w-md max-h-[90dvh] overflow-y-auto">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Add New Client</CardTitle>
               <button
@@ -311,6 +316,10 @@ export default function OnboardingPage() {
                   />
                 </div>
 
+                <ClientPrimaryDiagnosisField
+                  data={newClientForm}
+                  onChange={updates => setNewClientForm(prev => ({ ...prev, ...updates }))}
+                />
                 <div className="space-y-2">
                   <Label htmlFor="medicalNotes">Medical Notes</Label>
                   <textarea

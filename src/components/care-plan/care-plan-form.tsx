@@ -1,5 +1,7 @@
 "use client";
 
+import { MedicationListField } from "@/components/emar/medications/medication-list-field";
+
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -608,6 +610,15 @@ export function CarePlanForm({
               onChange={(e) => updateTemplateField(field.id, e.target.value)}
               placeholder={config.placeholder as string || ""}
             />
+          </div>
+        );
+
+      case "MEDICATION_LIST":
+        return (
+          <div key={field.id} className="space-y-2">
+            <Label htmlFor={field.id} required={field.required}>{field.label}</Label>
+            <MedicationListField id={field.id} value={typeof value === "string" ? value : ""}
+              onChange={text => updateTemplateField(field.id, text)} />
           </div>
         );
 
@@ -1333,12 +1344,10 @@ export function CarePlanForm({
         <div className="space-y-4 pt-4">
           <div className="space-y-2">
             <Label htmlFor="medications">Current Medications</Label>
-            <Textarea
+            <MedicationListField
               id="medications"
               value={formData.medications || ""}
-              onChange={(e) => updateField("medications", e.target.value)}
-              rows={6}
-              placeholder="List all current medications with dosages and frequency..."
+              onChange={text => updateField("medications", text)}
             />
           </div>
           <div className="space-y-2">

@@ -20,6 +20,7 @@ import {
   Star,
   Table,
   User,
+  Pill,
   Stethoscope,
   // OASIS field type icons
   Binary,
@@ -49,6 +50,7 @@ const FIELD_TYPE_ICONS: Record<FormFieldType, React.ComponentType<{ className?: 
   RATING_SCALE: Star,
   TABLE: Table,
   BODY_MAP: User,
+  MEDICATION_LIST: Pill,
   ICD10_DIAGNOSIS: Stethoscope,
   CASCADING_SELECT: GitBranch,
   // OASIS field types

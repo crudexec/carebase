@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { clientDiagnosisData, clientDiagnosisFields } from "@/lib/client-primary-diagnosis";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { canMoveCards } from "@/lib/onboarding";
@@ -91,6 +93,13 @@ export async function POST(request: Request) {
       );
     }
 
+    const diagnosis = z.object(clientDiagnosisFields).safeParse(body);
+    if (!diagnosis.success) {
+      return NextResponse.json({ error: "Invalid primary diagnosis" }, { status: 400 });
+    }
+
+    const diagnosisData = await clientDiagnosisData(diagnosis.data);
+
     // Create client and onboarding record in a transaction
     const result = await prisma.$transaction(async (tx) => {
       // Create the client
@@ -105,6 +114,7 @@ export async function POST(request: Request) {
           medicalNotes: medicalNotes || null,
           sponsorId: sponsorId || null,
           status: "ONBOARDING",
+          ...diagnosisData,
         },
       });
 

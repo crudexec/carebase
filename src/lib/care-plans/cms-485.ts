@@ -92,7 +92,7 @@ const sections = [
     field("sex", "9. Sex", "SINGLE_CHOICE", ["M", "F"]),
   ]),
   section("clinical", "Medications, diagnoses and care needs", [
-    field("medications", "10. Medications, dose, frequency, route and changes"),
+    field("medications", "10. Medications, dose, frequency, route and changes", "MEDICATION_LIST"),
     field(
       "principalCode",
       "11. Principal diagnosis code (ICD-10-CM)",
@@ -228,7 +228,7 @@ export function cms485Snapshot(sourceAssessment: unknown = null) {
   return {
     templateId: CMS_485_ID,
     templateName: CMS_485_NAME,
-    version: 1,
+    version: 2,
     sections,
     sourceAssessment,
   };

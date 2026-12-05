@@ -1,5 +1,7 @@
 "use client";
 
+import { MedicationListField } from "@/components/emar/medications/medication-list-field";
+
 import * as React from "react";
 import {
   Button,
@@ -36,6 +38,7 @@ import {
   Camera,
   Star,
   Activity,
+  Pill,
   Stethoscope,
 } from "lucide-react";
 import { assessmentDestination, type CarePlanSource } from "@/lib/care-plans/assessment-destinations";
@@ -144,6 +147,7 @@ const RESPONSE_TYPE_ICONS: Record<string, React.ElementType> = {
   SIGNATURE: Pen,
   PHOTO: Camera,
   BODY_MAP: Activity,
+  MEDICATION_LIST: Pill,
   ICD10_DIAGNOSIS: Stethoscope,
   LIST: List,
   REPEATER: Repeat,
@@ -165,6 +169,7 @@ const TEXT_PRIORITY_RESPONSE_TYPES = new Set([
   "SIGNATURE",
   "PHOTO",
   "BODY_MAP",
+  "MEDICATION_LIST",
   "ICD10_DIAGNOSIS",
 ]);
 
@@ -255,12 +260,14 @@ export function AssessmentRenderer({
   };
 
   // Render form field based on response type
-  const renderFormField = (item: AssessmentItem, questionNumber: number) => {
+  const renderFormField = (savedItem: AssessmentItem, questionNumber: number) => {
+    const target = carePlanSource && assessmentDestination(carePlanSource, savedItem);
+    const item = savedItem.responseType === "TEXT_LONG" && target?.field === "medications"
+      ? { ...savedItem, responseType: "MEDICATION_LIST" } : savedItem;
     const value = getResponseValue(item);
     const options = (item.responseOptions || item.options) as { value: number | string; label: string }[] | null;
     const Icon = RESPONSE_TYPE_ICONS[item.responseType] || FileText;
     const answered = hasResponse(item);
-    const target = carePlanSource && assessmentDestination(carePlanSource, item);
     const box = target && cms485BoxNumber(target.field);
 
     return (
@@ -797,6 +804,16 @@ export function AssessmentRenderer({
               {isReadOnly ? "Body map completed" : "Tap to mark body areas"}
             </p>
           </div>
+        );
+
+      case "MEDICATION_LIST":
+        return (
+          <MedicationListField
+            id={item.id}
+            value={typeof value === "string" ? value : ""}
+            onChange={text => onResponseChange?.(item.id, text)}
+            disabled={isReadOnly}
+          />
         );
 
       case "ICD10_DIAGNOSIS":

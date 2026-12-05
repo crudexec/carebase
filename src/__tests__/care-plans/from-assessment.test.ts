@@ -53,6 +53,30 @@ test("reopening an assessment's plan never replaces reviewed findings", async ()
   expect(tx.carePlan.create).not.toHaveBeenCalled();
 });
 
+test("fills the identification boxes and verbal order date from nursing answers", async () => {
+  const source = await tx.assessment.findFirst();
+  source.templateId = source.template.id = "carebase-skilled-nursing-v2";
+  const answers = [
+    ["NURSING_HI_CLAIM_NUMBER", "TEXT_SHORT", "01A23B"],
+    ["NURSING_MEDICAL_RECORD_NUMBER", "TEXT_SHORT", "000042"],
+    ["NURSING_PROVIDER_NUMBER", "TEXT_SHORT", "000015"],
+    ["NURSING_PATIENT_SEX", "SINGLE_CHOICE", "F"],
+    ["NURSING_VERBAL_SOC_DATE", "DATE", "2026-12-02"],
+    ["NURSING_SOC_DATE", "DATE", "2026-12-04"],
+  ];
+  source.template.sections[0].items = answers.map(([code, responseType]) =>
+    ({ ...items[0], id: code, code, responseType }));
+  source.responses = answers.map(([itemId, , valueText]) => ({ itemId, valueText }));
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  const draft = tx.carePlan.create.mock.calls[0][0].data;
+  expect(draft.formData).toMatchObject({
+    hiClaim: "01A23B", medicalRecord: "000042", providerNumber: "000015", sex: "F",
+    verbalSOCDate: "2026-12-02", effectiveDate: "2026-12-04",
+  });
+  expect(draft.verbalSOCDate).toEqual(new Date("2026-12-02"));
+  expect(draft.summary).toBeUndefined();
+});
+
 test("scopes the selected source to its client, agency and intake before reading answers", async () => {
   tx.assessment.findFirst.mockResolvedValue(null);
   const result = await generateAssessmentPlan("wrong-source", "client", "agency", "clinician", "intake");
@@ -170,4 +194,24 @@ test("fills CMS-485 boxes 11 and 13 from selected diagnosis codes and descriptio
     principalCode: "I10", principalDiagnosis: "Essential (primary) hypertension",
     otherCodes: "R26.2\nR53.1", otherDiagnoses: "Difficulty in walking, not elsewhere classified\nWeakness",
   });
+});
+
+test("transfers both medications and their instructions from the nursing assessment into Box 10", async () => {
+  const source = await tx.assessment.findFirst();
+  source.templateId = source.template.id = "carebase-skilled-nursing-v2";
+  source.template.sections[0].items = [
+    { ...items[2], code: "NURSING_MEDICATIONS", responseType: "MEDICATION_LIST" },
+  ];
+  const medications = [
+    "Medication: First product", "Dose: First dose", "Frequency: Daily", "Route: Oral", "Changes: Reviewed",
+    "Medication: Second product", "Dose: Second dose", "Frequency: As recorded", "Route: Topical", "Changes:",
+    "Earlier medication notes.\n\nSecond paragraph.",
+  ].join("\n");
+  source.responses = [{ itemId: items[2].id, valueText: medications }];
+  await generateAssessmentPlan("source", "client", "agency", "clinician");
+  const draft = tx.carePlan.create.mock.calls[0][0].data;
+  expect(draft.medications).toBe(medications);
+  expect(draft.formData.medications).toBe(medications);
+  expect(draft.formSchemaSnapshot.sections.flatMap((s: { fields: unknown[] }) => s.fields))
+    .toEqual(expect.arrayContaining([expect.objectContaining({ id: "medications", type: "MEDICATION_LIST" })]));
 });

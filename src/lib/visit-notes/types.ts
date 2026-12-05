@@ -456,6 +456,7 @@ export const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {
   RATING_SCALE: "Rating Scale",
   TABLE: "Table",
   BODY_MAP: "Body Map",
+  MEDICATION_LIST: "Medication List",
   ICD10_DIAGNOSIS: "ICD-10 Diagnosis",
   CASCADING_SELECT: "Cascading Select",
   // OASIS-specific field types
@@ -486,6 +487,7 @@ export const FIELD_TYPE_DESCRIPTIONS: Record<FormFieldType, string> = {
   RATING_SCALE: "Star or number rating",
   TABLE: "Fillable rows and columns",
   BODY_MAP: "Interactive body diagram for documenting pain and wounds",
+  MEDICATION_LIST: "Search for medications and document their instructions",
   ICD10_DIAGNOSIS: "Search and select ICD-10 diagnosis codes",
   CASCADING_SELECT: "Linked dropdowns for hierarchical selections (Goal Area → Target Skill → Objective → Steps)",
   // OASIS-specific field types

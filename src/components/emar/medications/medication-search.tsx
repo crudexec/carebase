@@ -4,10 +4,15 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Search, Pill, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Input, Badge } from "@/components/ui";
-import { MedicationSearchResult, MEDICATION_ROUTE_LABELS } from "@/lib/emar/types";
+import { Input, Badge, Button } from "@/components/ui";
+import {
+  MedicationSearchResult,
+  MEDICATION_ROUTE_LABELS,
+} from "@/lib/emar/types";
 
 interface MedicationSearchProps {
+  id?: string;
+  onManualEntry?: (name: string) => void;
   onSelect: (medication: MedicationSearchResult) => void;
   placeholder?: string;
   className?: string;
@@ -15,6 +20,8 @@ interface MedicationSearchProps {
 }
 
 export function MedicationSearch({
+  id,
+  onManualEntry,
   onSelect,
   placeholder = "Search medications (e.g., Lipitor, Metformin)...",
   className,
@@ -24,79 +31,69 @@ export function MedicationSearch({
   const [results, setResults] = React.useState<MedicationSearchResult[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const [isOpen, setIsOpen] = React.useState(false);
-  const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>({});
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>(
+    {},
+  );
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const searchMedications = React.useCallback(async (searchQuery: string) => {
-    if (searchQuery.length < 3) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const response = await fetch(
-        `/api/medications/search?q=${encodeURIComponent(searchQuery)}&limit=15`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setResults(data.results || []);
-        setIsOpen(true);
-      }
-    } catch (error) {
-      console.error("Medication search error:", error);
-      setResults([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const listId = React.useId();
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = setTimeout(() => {
-      searchMedications(query);
-    }, 150);
+    const term = query.trim();
+    setResults([]);
+    setActiveIndex(-1);
+    setIsOpen(false);
+    setIsLoading(false);
+    setFailed(false);
+    if (term.length < 3 || disabled) return;
 
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch(
+          `/api/medications/search?q=${encodeURIComponent(term)}&limit=15`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) throw new Error("Medication lookup failed");
+        const data = await response.json();
+        if (!controller.signal.aborted) setResults(data.results);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+          setIsOpen(document.activeElement === inputRef.current);
+        }
       }
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [query, searchMedications]);
+  }, [query, disabled]);
 
   // Calculate dropdown position based on input element
   const updateDropdownPosition = React.useCallback(() => {
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const openAbove = below < Math.min(328, rect.top);
       setDropdownStyle({
         position: "fixed",
-        top: rect.bottom + 4,
+        ...(openAbove
+          ? { bottom: window.innerHeight - rect.top + 4 }
+          : { top: rect.bottom + 4 }),
+        maxHeight: Math.min(
+          320,
+          Math.max(0, (openAbove ? rect.top : below) - 8),
+        ),
         left: rect.left,
         width: rect.width,
         zIndex: 9999,
       });
     }
-  }, []);
-
-  React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const isInsideContainer = containerRef.current?.contains(target);
-      const isInsideDropdown = dropdownRef.current?.contains(target);
-
-      if (!isInsideContainer && !isInsideDropdown) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // Update position when dropdown opens or on scroll/resize
@@ -113,6 +110,7 @@ export function MedicationSearch({
   }, [isOpen, updateDropdownPosition]);
 
   const handleSelect = (result: MedicationSearchResult) => {
+    inputRef.current?.focus();
     onSelect(result);
     setQuery("");
     setResults([]);
@@ -125,22 +123,27 @@ export function MedicationSearch({
     if (!isOpen) return null;
 
     const dropdownContent = (
-      <div ref={dropdownRef}>
+      <div id={listId} role="listbox" aria-label="Matching medications">
         {results.length > 0 && (
           <div
             style={dropdownStyle}
             className="bg-white border border-border rounded-md shadow-lg max-h-80 overflow-y-auto"
           >
-            {results.map((result) => (
+            {results.map((result, index) => (
               <button
                 key={result.rxcui}
+                id={listId + "-" + index}
+                role="option"
+                aria-selected={index === activeIndex}
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
                 type="button"
                 onClick={() => handleSelect(result)}
-                className="w-full flex flex-col px-3 py-2 text-left hover:bg-background-secondary transition-colors border-b border-border last:border-b-0"
+                className="w-full flex flex-col px-3 py-2 text-left hover:bg-background-secondary aria-selected:bg-background-secondary transition-colors border-b border-border last:border-b-0"
               >
                 <div className="flex items-center gap-2">
                   <Pill className="w-4 h-4 text-foreground-tertiary flex-shrink-0" />
-                  <span className="text-sm font-medium text-foreground truncate flex-1">
+                  <span className="text-sm font-medium text-foreground break-words flex-1">
                     {result.name}
                   </span>
                 </div>
@@ -172,7 +175,9 @@ export function MedicationSearch({
             style={dropdownStyle}
             className="bg-white border border-border rounded-md shadow-lg p-4 text-center text-sm text-foreground-secondary"
           >
-            No medications found for &quot;{query}&quot;
+            {failed
+              ? "Medication search is unavailable."
+              : `No medications found for “${query}”`}
           </div>
         )}
       </div>
@@ -182,21 +187,75 @@ export function MedicationSearch({
   };
 
   return (
-    <div ref={containerRef} className={cn("relative", className)}>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary" />
-        <Input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={placeholder}
-          className="pl-9 pr-9"
-          onFocus={() => results.length > 0 && setIsOpen(true)}
-          disabled={disabled}
-        />
-        {isLoading && (
-          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary animate-spin" />
+    <div className={cn("relative", className)}>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-[1_1_12rem]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary" />
+          <Input
+            id={id}
+            aria-label="Search medications"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? listId : undefined}
+            aria-activedescendant={
+              isOpen && activeIndex >= 0
+                ? listId + "-" + activeIndex
+                : undefined
+            }
+            onBlur={() => setIsOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setIsOpen(false);
+              } else if (
+                results.length &&
+                (event.key === "ArrowDown" || event.key === "ArrowUp")
+              ) {
+                event.preventDefault();
+                setIsOpen(true);
+                const next =
+                  event.key === "ArrowDown"
+                    ? Math.min(activeIndex + 1, results.length - 1)
+                    : activeIndex < 0
+                      ? results.length - 1
+                      : Math.max(activeIndex - 1, 0);
+                setActiveIndex(next);
+                document
+                  .getElementById(listId + "-" + next)
+                  ?.scrollIntoView?.({ block: "nearest" });
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                if (isOpen && results[activeIndex])
+                  handleSelect(results[activeIndex]);
+              }
+            }}
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={placeholder}
+            className="pl-9 pr-9"
+            onFocus={() => results.length > 0 && setIsOpen(true)}
+            disabled={disabled}
+          />
+          {isLoading && (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-tertiary animate-spin" />
+          )}
+        </div>
+        {onManualEntry && (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={disabled || !query.trim()}
+            onClick={() => {
+              onManualEntry(query.trim());
+              setQuery("");
+              setIsOpen(false);
+              inputRef.current?.focus();
+            }}
+          >
+            Add typed name
+          </Button>
         )}
       </div>
 

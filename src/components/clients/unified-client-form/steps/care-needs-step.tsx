@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Input, Label } from "@/components/ui";
+import { ClientPrimaryDiagnosisField } from "../../client-primary-diagnosis-field";
 import { HeartPulse } from "lucide-react";
 import { StepProps } from "../types";
 
@@ -17,16 +17,7 @@ export function CareNeedsStep({ data, onChange }: StepProps) {
         </div>
       </div>
 
-      {/* Primary Diagnosis */}
-      <div className="space-y-2">
-        <Label htmlFor="primaryDiagnosis">Primary Diagnosis</Label>
-        <Input
-          id="primaryDiagnosis"
-          value={data.primaryDiagnosis}
-          onChange={(e) => onChange({ primaryDiagnosis: e.target.value })}
-          placeholder="ICD-10 code or description"
-        />
-      </div>
+      <ClientPrimaryDiagnosisField data={data} onChange={onChange} />
     </div>
   );
 }

@@ -168,7 +168,7 @@ export const STANDARD_CARE_PLAN_TEMPLATE: StandardTemplate = {
         {
           id: "medications",
           label: "Current Medications",
-          type: "TEXT_LONG",
+          type: "MEDICATION_LIST",
           required: false,
           order: 0,
           config: { placeholder: "List all current medications with dosages and frequency..." },

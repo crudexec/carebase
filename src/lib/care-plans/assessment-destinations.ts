@@ -46,6 +46,10 @@ const nursingFields = {
 } as const;
 
 const nursingFormFields = {
+  NURSING_HI_CLAIM_NUMBER: "hiClaim",
+  NURSING_MEDICAL_RECORD_NUMBER: "medicalRecord",
+  NURSING_PROVIDER_NUMBER: "providerNumber",
+  NURSING_PATIENT_SEX: "sex",
   NURSING_PRINCIPAL_CODE: "principalCode",
   NURSING_PRINCIPAL_DIAGNOSIS: "principalDiagnosis",
   NURSING_PRINCIPAL_DATE: "principalDate",
@@ -64,6 +68,7 @@ const nursingSelections = {
 } as const;
 
 const nursingDates = {
+  NURSING_VERBAL_SOC_DATE: "verbalSOCDate",
   NURSING_SOC_DATE: "effectiveDate",
   NURSING_CERT_START: "certStartDate",
   NURSING_CERT_END: "certEndDate",

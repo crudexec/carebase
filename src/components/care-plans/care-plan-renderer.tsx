@@ -1,5 +1,7 @@
 "use client";
 
+import { MedicationListField } from "@/components/emar/medications/medication-list-field";
+
 import * as React from "react";
 import {
   Button,
@@ -32,6 +34,7 @@ import {
   Camera,
   PenTool,
   User,
+  Pill,
   Stethoscope,
   AlignLeft,
   // OASIS field type icons
@@ -45,6 +48,7 @@ import {
   FilePlus2,
   Layers,
 } from "lucide-react";
+import { CMS_485_ID } from "@/lib/care-plans/cms-485";
 import { cn } from "@/lib/utils";
 import { ICD10DiagnosisField } from "@/components/visit-notes/form-renderer/icd10-diagnosis-field";
 import { BodyMapField } from "@/components/visit-notes/form-renderer/body-map-field";
@@ -119,6 +123,7 @@ const FIELD_TYPE_ICONS: Record<FormFieldType, React.ComponentType<{ className?: 
   RATING_SCALE: Star,
   TABLE: Table,
   BODY_MAP: User,
+  MEDICATION_LIST: Pill,
   ICD10_DIAGNOSIS: Stethoscope,
   CASCADING_SELECT: GitBranch,
   REPEATABLE_GROUP: Layers,
@@ -199,7 +204,11 @@ export function CarePlanRenderer({
   };
 
   // Render form field based on type
-  const renderFormField = (field: TemplateField, fieldNumber: number) => {
+  const renderFormField = (savedField: TemplateField, fieldNumber: number) => {
+    // Recognize the original Box 10 in already-saved built-in plans.
+    const legacyMedications = savedField.type === "TEXT_LONG" && savedField.id === "medications" &&
+      (template.id === CMS_485_ID || template.id === "standard-care-plan");
+    const field: TemplateField = legacyMedications ? { ...savedField, type: "MEDICATION_LIST" } : savedField;
     const value = getFieldValue(field.id);
     const config = field.config || {};
     const Icon = FIELD_TYPE_ICONS[field.type] || FileText;
@@ -487,6 +496,16 @@ export function CarePlanRenderer({
           <BodyMapField
             value={(value as BodyMapMarker[]) || []}
             onChange={(v) => onFieldChange?.(field.id, v)}
+            disabled={isReadOnly}
+          />
+        );
+
+      case "MEDICATION_LIST":
+        return (
+          <MedicationListField
+            id={field.id}
+            value={typeof value === "string" ? value : ""}
+            onChange={text => onFieldChange?.(field.id, text)}
             disabled={isReadOnly}
           />
         );

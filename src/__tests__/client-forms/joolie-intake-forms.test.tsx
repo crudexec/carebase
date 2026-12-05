@@ -26,11 +26,11 @@ describe("Joolie intake form drafts render in the client form renderer", () => {
     jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   });
 
-  it.each(draft.templates.map((t: { name: string }) => [t.name, t]))("%s", (_name, template) => {
+  it.each<FormTemplateData>(draft.templates)("$name", (template) => {
     const withIds = {
-      ...(template as FormTemplateData),
+      ...template,
       id: "review-only",
-      sections: (template as FormTemplateData).sections.map((section, s) => ({
+      sections: template.sections.map((section, s) => ({
         ...section,
         id: `section-${s}`,
         fields: section.fields.map((field, f) => ({ ...field, id: `section-${s}-field-${f}` })),

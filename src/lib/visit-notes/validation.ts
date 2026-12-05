@@ -244,6 +244,7 @@ export function validateFieldConfig(
       return { valid: true };
     }
     case "TEXT_SHORT":
+    case "MEDICATION_LIST":
     case "TEXT_LONG": {
       if (config === null) return { valid: true };
       const result = textFieldConfigSchema.safeParse(config);
@@ -322,6 +323,7 @@ export function validateFieldValue(
 
   switch (type) {
     case "TEXT_SHORT":
+    case "MEDICATION_LIST":
     case "TEXT_LONG": {
       if (typeof value !== "string") {
         return { valid: false, error: "Must be text" };

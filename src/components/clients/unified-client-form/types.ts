@@ -14,6 +14,7 @@ export interface BasicInfoData {
 
 export interface CareNeedsData {
   primaryDiagnosis: string;
+  primaryDiagnosisDescription: string;
 }
 
 export interface ReferralSourceData {
@@ -97,6 +98,7 @@ export const DEFAULT_FORM_DATA: UnifiedFormData = {
   zipCode: "",
   // Care Needs
   primaryDiagnosis: "",
+  primaryDiagnosisDescription: "",
   // Referral Source
   referralSourceId: "",
   referralSourceOther: "",

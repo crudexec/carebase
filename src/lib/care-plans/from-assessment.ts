@@ -100,7 +100,9 @@ export async function generateAssessmentPlan(
           (lines.length === 1 && lines[0] === "Not answered")
         )
           continue;
-        const answer = lines.join("\n");
+        const answer = target.field === "medications" && response.valueText
+          ? response.valueText
+          : lines.join("\n");
         const text = notes ? `${answer}\n${notes}` : answer;
         if (target.kind === "text") {
           const key = target.field;

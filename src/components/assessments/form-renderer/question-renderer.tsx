@@ -1,5 +1,7 @@
 "use client";
 
+import { MedicationListField } from "@/components/emar/medications/medication-list-field";
+
 import * as React from "react";
 import {
   AssessmentItemData,
@@ -175,6 +177,17 @@ function renderQuestionInput(
           }
           min={item.minValue}
           max={item.maxValue}
+          disabled={disabled}
+          error={!!error}
+        />
+      );
+
+    case "MEDICATION_LIST":
+      return (
+        <MedicationListField
+          id={item.id}
+          value={typeof value === "string" ? value : ""}
+          onChange={onChange}
           disabled={disabled}
           error={!!error}
         />

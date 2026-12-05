@@ -245,6 +245,7 @@ enum FormFieldType {
   RATING_SCALE
   TABLE
   BODY_MAP
+  MEDICATION_LIST
   ICD10_DIAGNOSIS
   // OASIS-specific field types
   CODE_ENTRY // Single/multi-digit code input (M0100 style)
@@ -1127,6 +1128,7 @@ model Client {
   secondaryPayerId     String? // Secondary payer ID
   diagnosisCodes       String[] // ICD-10 codes (e.g., ["F41.1", "Z74.1"])
   primaryDiagnosis     String? // Primary ICD-10 code
+  primaryDiagnosisDescription String?
   authorizationNumber  String? // Prior authorization number
   authorizationStart   DateTime?
   authorizationEnd     DateTime?
@@ -2520,6 +2522,7 @@ enum AssessmentResponseType {
   PHOTO // Photo upload
   RATING_SCALE // Star or number rating (replaces SCALE)
   BODY_MAP // Interactive body diagram
+  MEDICATION_LIST
   ICD10_DIAGNOSIS // Search and select ICD-10 diagnosis codes
   LIST // Simple list - add multiple single-value items
   REPEATER // Complex repeater - add multiple items with sub-fields

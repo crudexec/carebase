@@ -110,6 +110,9 @@ export default function CarePlansPage() {
   const [isClientModalOpen, setIsClientModalOpen] = React.useState(false);
   const [clients, setClients] = React.useState<Client[]>([]);
   const [clientSearch, setClientSearch] = React.useState("");
+  const [clientPage, setClientPage] = React.useState(1);
+  const [clientPages, setClientPages] = React.useState(0);
+  const [clientError, setClientError] = React.useState(false);
   const [isLoadingClients, setIsLoadingClients] = React.useState(false);
 
   // Delete confirmation modal state
@@ -151,41 +154,34 @@ export default function CarePlansPage() {
     }
   }, [openActionId]);
 
-  // Fetch clients when modal opens
-  const fetchClients = React.useCallback(async (searchTerm: string = "") => {
-    try {
-      setIsLoadingClients(true);
-      const params = new URLSearchParams();
-      params.set("status", "ACTIVE");
-      params.set("limit", "20");
-      if (searchTerm) params.set("search", searchTerm);
-
-      const response = await fetch(`/api/clients?${params.toString()}`);
-      if (response.ok) {
-        const data = await response.json();
-        setClients(data.clients || []);
-      }
-    } catch (err) {
-      console.error("Failed to fetch clients:", err);
-    } finally {
-      setIsLoadingClients(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (isClientModalOpen) {
-      fetchClients();
-    }
-  }, [isClientModalOpen, fetchClients]);
-
-  // Debounced client search
   React.useEffect(() => {
     if (!isClientModalOpen) return;
-    const timer = setTimeout(() => {
-      fetchClients(clientSearch);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [clientSearch, isClientModalOpen, fetchClients]);
+    const controller = new AbortController();
+    setIsLoadingClients(true);
+    setClientError(false);
+    const timer = setTimeout(async () => {
+      const params = new URLSearchParams({ limit: "20", page: String(clientPage) });
+      for (const status of ["PROSPECT", "ONBOARDING", "ACTIVE"]) params.append("status", status);
+      if (clientSearch.trim()) params.set("search", clientSearch.trim());
+      try {
+        const response = await fetch(`/api/clients?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Client lookup failed");
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setClients(data.clients);
+          setClientPages(data.pagination.totalPages);
+        }
+      } catch {
+        if (!controller.signal.aborted) setClientError(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingClients(false);
+      }
+    }, clientSearch ? 250 : 0);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [isClientModalOpen, clientSearch, clientPage]);
 
   // Filter and sort care plans
   const processedCarePlans = React.useMemo(() => {
@@ -388,7 +384,11 @@ export default function CarePlansPage() {
 
           {/* New Care Plan */}
           <button
-            onClick={() => setIsClientModalOpen(true)}
+            onClick={() => {
+              setClientSearch("");
+              setClientPage(1);
+              setIsClientModalOpen(true);
+            }}
             className="flex items-center gap-1 px-2 py-1 text-xs font-medium text-white bg-blue-600 rounded hover:bg-blue-700"
           >
             <Plus className="h-3 w-3" />
@@ -633,7 +633,10 @@ export default function CarePlansPage() {
                     type="text"
                     placeholder="Search clients by name..."
                     value={clientSearch}
-                    onChange={(e) => setClientSearch(e.target.value)}
+                    onChange={(e) => {
+                      setClientSearch(e.target.value);
+                      setClientPage(1);
+                    }}
                     className="pl-9"
                   />
                 </div>
@@ -643,11 +646,13 @@ export default function CarePlansPage() {
                     <div className="flex items-center justify-center py-8">
                       <Loader2 className="w-6 h-6 animate-spin text-primary" />
                     </div>
+                  ) : clientError ? (
+                    <p role="alert" className="text-center py-8 text-error">Unable to load clients. Reopen the picker to try again.</p>
                   ) : clients.length === 0 ? (
                     <div className="text-center py-8 text-foreground-secondary">
                       {clientSearch
                         ? "No clients found matching your search."
-                        : "No active clients available."}
+                        : "No clients available for a new care plan."}
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -669,7 +674,7 @@ export default function CarePlansPage() {
                               {client.firstName} {client.lastName}
                             </p>
                             <p className="text-sm text-foreground-secondary">
-                              Click to create care plan
+                              {client.status.charAt(0) + client.status.slice(1).toLowerCase()}
                             </p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-foreground-tertiary flex-shrink-0" />
@@ -678,6 +683,13 @@ export default function CarePlansPage() {
                     </div>
                   )}
                 </div>
+                {!isLoadingClients && !clientError && clientPages > 1 && (
+                  <div className="flex items-center justify-between text-sm">
+                    <Button variant="secondary" size="sm" disabled={clientPage === 1} onClick={() => setClientPage(clientPage - 1)}>Previous</Button>
+                    <span>Page {clientPage} of {clientPages}</span>
+                    <Button variant="secondary" size="sm" disabled={clientPage >= clientPages} onClick={() => setClientPage(clientPage + 1)}>Next</Button>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

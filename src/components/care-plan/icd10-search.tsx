@@ -12,12 +12,20 @@ interface ICD10Result {
 }
 
 interface ICD10SearchProps {
+  id?: string;
+  value?: string;
+  onTextChange?: (text: string) => void;
+  matchExactCode?: boolean;
   onSelect: (code: string, description: string) => void;
   placeholder?: string;
   className?: string;
 }
 
 export function ICD10Search({
+  id,
+  value,
+  onTextChange,
+  matchExactCode = false,
   onSelect,
   placeholder = "Search ICD-10 codes (e.g., diabetes, E11)...",
   className,
@@ -30,8 +38,11 @@ export function ICD10Search({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const selectExact = React.useEffectEvent((result: ICD10Result) => onSelect(result.code, result.description));
+  const [lookupFailed, setLookupFailed] = React.useState(false);
   React.useEffect(() => {
     const terms = query.trim();
+    setLookupFailed(false);
     setResults([]);
     setIsOpen(false);
     setIsLoading(false);
@@ -45,14 +56,25 @@ export function ICD10Search({
           `/api/lookup/icd10?terms=${encodeURIComponent(terms)}&maxList=15`,
           { signal: controller.signal },
         );
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("ICD-10 lookup failed");
         const data = await response.json();
         if (!controller.signal.aborted) {
-          setResults(data.results || []);
+          const matches: ICD10Result[] = data.results || [];
+          const exact = matchExactCode && matches.find(result => result.code.toUpperCase() === terms.toUpperCase());
+          if (exact) {
+            selectExact(exact);
+            setQuery("");
+            return;
+          }
+          setResults(matches);
           setIsOpen(document.activeElement === inputRef.current);
         }
       } catch (error) {
-        if (!controller.signal.aborted) console.error("ICD-10 search error:", error);
+        if (!controller.signal.aborted) {
+          console.error("ICD-10 search error:", error);
+          setLookupFailed(true);
+          setIsOpen(document.activeElement === inputRef.current);
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -61,7 +83,7 @@ export function ICD10Search({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, matchExactCode]);
 
   // Calculate dropdown position based on input element
   const updateDropdownPosition = React.useCallback(() => {
@@ -151,7 +173,7 @@ export function ICD10Search({
             style={dropdownStyle}
             className="bg-white border border-border rounded-md shadow-lg p-4 text-center text-sm text-foreground-secondary"
           >
-            No ICD-10 codes found for &quot;{query}&quot;
+            {lookupFailed ? "ICD-10 lookup is unavailable. Try again." : `No ICD-10 codes found for “${query}”`}
           </div>
         )}
       </div>
@@ -167,8 +189,12 @@ export function ICD10Search({
         <Input
           ref={inputRef}
           type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          id={id}
+          value={value ?? query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            onTextChange?.(e.target.value);
+          }}
           placeholder={placeholder}
           className="pl-9 pr-9"
           onFocus={() => results.length > 0 && setIsOpen(true)}

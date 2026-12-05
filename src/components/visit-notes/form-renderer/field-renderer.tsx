@@ -1,5 +1,7 @@
 "use client";
 
+import { MedicationListField } from "@/components/emar/medications/medication-list-field";
+
 import * as React from "react";
 import {
   FormFieldData,
@@ -296,6 +298,17 @@ function renderFieldInput(
           value={(value as BodyMapMarker[]) || []}
           onChange={(v) => onChange(v)}
           disabled={disabled}
+        />
+      );
+
+    case "MEDICATION_LIST":
+      return (
+        <MedicationListField
+          id={field.id}
+          value={typeof value === "string" ? value : ""}
+          onChange={onChange}
+          disabled={disabled}
+          error={!!error}
         />
       );
 

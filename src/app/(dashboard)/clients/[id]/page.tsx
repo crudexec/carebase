@@ -55,6 +55,8 @@ interface ClientDetails {
   address: string | null;
   phone: string | null;
   medicalNotes: string | null;
+  primaryDiagnosis: string | null;
+  primaryDiagnosisDescription: string | null;
   status: ClientStatus;
   createdAt: string;
   updatedAt: string;
@@ -848,6 +850,10 @@ export default function ClientDetailPage() {
                             ? `${formatDate(client.dateOfBirth)} (${calculateAge(client.dateOfBirth)} years)`
                             : "-"}
                         </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-foreground-tertiary">Primary Diagnosis</p>
+                        <p className="font-medium">{[client.primaryDiagnosis, client.primaryDiagnosisDescription].filter(Boolean).join(" — ") || "—"}</p>
                       </div>
                       <div>
                         <p className="text-sm text-foreground-tertiary">Status</p>

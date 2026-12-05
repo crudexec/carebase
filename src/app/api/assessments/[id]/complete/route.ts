@@ -189,7 +189,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     const missingRequired = requiredItems.filter(item => {
       const response = responsesByItem.get(item.id);
       if (!response) return true;
-      if (["TEXT", "TEXT_SHORT", "TEXT_LONG"].includes(item.responseType)) {
+      if (["TEXT", "TEXT_SHORT", "TEXT_LONG", "MEDICATION_LIST"].includes(item.responseType)) {
         return !response.valueText?.trim();
       }
       if (item.responseType === "ICD10_DIAGNOSIS") {

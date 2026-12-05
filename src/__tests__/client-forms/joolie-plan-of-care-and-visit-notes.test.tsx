@@ -63,13 +63,13 @@ describe("Joolie visit-note and plan-of-care drafts", () => {
     Element.prototype.scrollTo = jest.fn();
   });
 
-  it.each(visitNotes.templates.map((t: { name: string }) => [t.name, t]))(
-    "%s renders in the visit-note form renderer",
-    (_name, template) => {
+  it.each<{ name: string; sections: DraftSection[] }>(visitNotes.templates)(
+    "$name renders in the visit-note form renderer",
+    (template) => {
       const { container } = render(
-        <FormRenderer template={withIds(template as { sections: DraftSection[] }) as unknown as FormTemplateData} onSubmit={jest.fn()} />,
+        <FormRenderer template={withIds(template) as unknown as FormTemplateData} onSubmit={jest.fn()} />,
       );
-      for (const section of (template as { sections: DraftSection[] }).sections) expectSection(flat(container), section);
+      for (const section of template.sections) expectSection(flat(container), section);
     },
   );
 

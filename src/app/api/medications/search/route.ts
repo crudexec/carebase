@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import type { MedicationSearchResult } from "@/lib/emar/types";
 import { MedicationRoute } from "@prisma/client";
 
 /**
@@ -30,15 +31,6 @@ interface RxNormDrugGroup {
 
 interface RxNormDrugsResponse {
   drugGroup: RxNormDrugGroup;
-}
-
-interface MedicationSearchResult {
-  rxcui: string;
-  name: string;
-  genericName: string;
-  strength: string;
-  form: string;
-  route: MedicationRoute;
 }
 
 // Map drug form strings to MedicationRoute enum
@@ -193,6 +185,41 @@ function extractGenericName(name: string, originalQuery: string): string {
   return genericName || originalQuery;
 }
 
+// RxNorm's drug-name endpoint needs a complete name. RxTerms supports prefixes
+// and pairs each strength/form with its own RxNorm concept identifier.
+async function searchRxTerms(term: string, limit: number): Promise<MedicationSearchResult[]> {
+  const url = new URL("https://clinicaltables.nlm.nih.gov/api/rxterms/v3/search");
+  url.searchParams.set("terms", term);
+  url.searchParams.set("ef", "RXCUIS,STRENGTHS_AND_FORMS");
+  url.searchParams.set("maxList", String(limit));
+  const response = await fetch(url.toString(), { next: { revalidate: 3600 } });
+  if (!response.ok) throw new Error("RxTerms search failed");
+  const [, names, data]: [number, string[], {
+    RXCUIS: string[][];
+    STRENGTHS_AND_FORMS: string[][];
+  } | null] = await response.json();
+
+  const results = new Map<string, MedicationSearchResult>();
+  for (const [i, name] of names.entries()) {
+    for (const [j, rxcui] of (data?.RXCUIS[i] ?? []).entries()) {
+      const presentation = data?.STRENGTHS_AND_FORMS[i]?.[j]?.trim();
+      if (!rxcui || !presentation || results.has(rxcui)) continue;
+      // Only split presentations with an explicit strength unit. Keep the full
+      // catalog description available even when the strength cannot be separated.
+      const parts = presentation.match(/^([\d.,%/-]+\s*(?:mcg|mg|g|ml|units?|meq|%)(?:\/[\d.]*[a-z]+)?)\s+(.+)$/i);
+      const routeName = name.match(/\(([^()]*)\)$/)?.[1] ?? "";
+      // An injectable presentation alone does not specify an administration route.
+      const route = routeName === "Injectable" ? "OTHER" : mapFormToRoute(routeName);
+      results.set(rxcui, {
+        rxcui, name: name + " " + presentation,
+        genericName: "", strength: parts?.[1] ?? "", form: parts?.[2] ?? "", route,
+      });
+      if (results.size === limit) return [...results.values()];
+    }
+  }
+  return [...results.values()];
+}
+
 // GET /api/medications/search?q=lipitor&limit=10
 export async function GET(request: Request) {
   try {
@@ -203,7 +230,7 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "15", 10), 50);
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "15", 10) || 15, 1), 50);
 
     if (!query || query.trim().length < 3) {
       return NextResponse.json(
@@ -275,7 +302,7 @@ export async function GET(request: Request) {
       if (results.length >= limit) break;
     }
 
-    return NextResponse.json({ results });
+    return NextResponse.json({ results: results.length ? results : await searchRxTerms(query.trim(), limit) });
   } catch (error) {
     console.error("Error fetching medications from RxNorm:", error);
     return NextResponse.json(

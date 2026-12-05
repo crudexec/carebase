@@ -1113,6 +1113,10 @@ async function seedAssessmentTemplates() {
   // Use the same versioned catalog on db-push/seed installations and migrated databases.
   await prisma.$executeRawUnsafe(readFileSync(join(__dirname,
     "../migrations/20261203000000_skilled_nursing_care_plan/migration.sql"), "utf8"));
+  await prisma.$executeRawUnsafe(readFileSync(join(__dirname,
+    "../migrations/20261204000100_assessment_medication_fields/migration.sql"), "utf8"));
+  await prisma.$executeRawUnsafe(readFileSync(join(__dirname,
+    "../migrations/20261204000300_skilled_nursing_cms485_identification/migration.sql"), "utf8"));
   console.log("\n✅ Assessment templates seeded successfully!");
   console.log(`   - PT Evaluation: ${ptTemplate.id}`);
   console.log(`   - OT Evaluation: ${otTemplate.id}`);
